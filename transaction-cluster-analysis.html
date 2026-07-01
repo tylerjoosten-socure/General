@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transaction Cluster Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --neutral-0:#FFFFFF;--neutral-50:#F7F8F8;--neutral-100:#EDEEF1;--neutral-200:#D8D8DF;--neutral-300:#B6BAC3;--neutral-400:#8E95A2;--neutral-500:#6B7280;--neutral-600:#5B616E;--neutral-700:#4A4E5A;--neutral-800:#40444C;--neutral-900:#2B2C33;--neutral-1000:#1A1B1F;
+ --brand-50:#F2F6FA;--brand-100:#E4ECF2;--brand-200:#C8D3DE;--brand-300:#9BB2C7;--brand-400:#627E99;--brand-500:#2F5475;--brand-600:#113A5F;--brand-700:#113554;--brand-800:#0B2740;--brand-900:#092034;--brand-1000:#031321;
+ --accent-50:#FFF8EC;--accent-100:#FFF0D3;--accent-200:#FFDDA5;--accent-300:#FFC46D;--accent-400:#FF9F32;--accent-500:#FF820A;--accent-600:#FF6900;--accent-700:#CC4B02;
+ --red-50:#FEF3F2;--red-100:#FDE8E6;--red-200:#FAD4D1;--red-300:#F5B1AC;--red-400:#EE837E;--red-500:#E4514F;--red-600:#D33C41;--red-700:#AE222A;--red-800:#921F2A;
+ --yellow-50:#FCFBEA;--yellow-100:#F8F1C9;--yellow-200:#F3E294;--yellow-300:#EBCE59;--yellow-400:#E4B62B;--yellow-500:#D4A61E;--yellow-600:#B58D17;--yellow-700:#926D16;
+ --green-50:#EEFBF3;--green-100:#D5F6E1;--green-200:#AFEBC8;--green-300:#7BDAA9;--green-400:#45C285;--green-500:#23A66B;--green-600:#189A62;--green-700:#116B47;
+ --text-primary:var(--neutral-1000);--text-secondary:var(--neutral-900);--text-tertiary:var(--neutral-700);
+ --shadow-surface:0 1px 2px 0 rgba(0,0,0,0.05);--shadow-raised:0 2px 8px 0 rgba(0,0,0,0.08);--shadow-small:0 2px 8px 0 rgba(0,0,0,0.04),0 6px 16px 0 rgba(0,0,0,0.06);
+ --sp4:4px;--sp6:6px;--sp8:8px;--sp12:12px;--sp16:16px;--sp20:20px;--sp24:24px;--sp32:32px;
+ --rd4:4px;--rd6:6px;--rd8:8px;--rd12:12px;--rd16:16px;
+}
+*{box-sizing:border-box;}
+body{font-family:'Albert Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text-primary);background:var(--neutral-50);margin:0;-webkit-font-smoothing:antialiased;line-height:1.4;}
+.wrap{max-width:1200px;margin:0 auto;padding:var(--sp32) var(--sp24) 64px;}
+h1{font-size:28px;font-weight:600;line-height:1.1;margin:0 0 6px;}
+h2{font-size:20px;font-weight:600;margin:0 0 4px;}
+h3{font-size:15px;font-weight:600;margin:0 0 2px;}
+.sub{color:var(--text-tertiary);font-size:14px;margin:0;}
+.card{background:var(--neutral-0);border:1px solid var(--neutral-200);border-radius:var(--rd12);box-shadow:var(--shadow-surface);padding:var(--sp24);}
+section{margin-top:var(--sp24);}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:var(--sp12);flex-wrap:wrap;}
+.sec-head .sub{font-size:13px;}
+.alert{padding:12px 16px;border-radius:var(--rd8);border:1px solid;display:flex;gap:10px;font-size:14px;align-items:flex-start;}
+.alert-warning{color:var(--yellow-700);background:var(--yellow-50);border-color:var(--yellow-100);}
+.alert-info{color:var(--brand-600);background:var(--brand-50);border-color:var(--brand-100);}
+.alert-error{color:var(--red-700);background:var(--red-50);border-color:var(--red-100);}
+.alert b{font-weight:700;}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp12);}
+.kpi{background:var(--neutral-0);border:1px solid var(--neutral-200);border-radius:var(--rd8);padding:14px 16px;box-shadow:var(--shadow-surface);}
+.kpi .n{font-size:26px;font-weight:700;line-height:1;}
+.kpi .l{font-size:11px;color:var(--text-tertiary);margin-top:6px;text-transform:uppercase;letter-spacing:.3px;font-weight:500;}
+.kpi.red .n{color:var(--red-700);} .kpi.amber .n{color:var(--accent-700);} .kpi.brand .n{color:var(--brand-600);}
+.chip{display:inline-flex;align-items:center;border-radius:var(--rd4);font-size:12px;font-weight:500;padding:2px 8px;line-height:1.4;}
+.chip-err{background:var(--red-50);color:var(--red-700);} .chip-warn{background:var(--yellow-50);color:var(--yellow-700);}
+.chip-ok{background:var(--green-50);color:var(--green-700);} .chip-info{background:var(--brand-50);color:var(--brand-600);} .chip-neu{background:var(--neutral-100);color:var(--neutral-900);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-weight:500;font-size:11px;color:var(--text-tertiary);padding:8px 10px;border-bottom:1px solid var(--neutral-200);background:var(--neutral-50);text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0;}
+td{padding:8px 10px;border-bottom:1px solid var(--neutral-100);}
+tbody tr:hover{background:var(--neutral-50);}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+/* graph */
+.graph-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--sp16);}
+.tog{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;padding:6px 11px;border-radius:20px;border:1px solid var(--neutral-200);background:var(--neutral-0);cursor:pointer;user-select:none;transition:all .12s;}
+.tog .dot{width:12px;height:3px;border-radius:2px;display:inline-block;}
+.tog.off{opacity:.4;}
+.tog:hover{background:var(--neutral-50);}
+#graph{width:100%;height:auto;display:block;}
+.gnode circle{cursor:pointer;transition:opacity .15s;}
+.gnode text{font-size:11px;font-weight:600;pointer-events:none;fill:var(--neutral-900);}
+.gnode .idxlbl{font-size:10px;font-weight:700;fill:#fff;pointer-events:none;}
+.gedge{transition:opacity .15s;}
+.dim{opacity:.08 !important;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp16);}
+.three{display:grid;grid-template-columns:1.3fr 1fr;gap:var(--sp16);}
+/* matrix */
+.matrix{overflow-x:auto;}
+.matrix table{font-size:12px;}
+.matrix th.rot{height:96px;white-space:nowrap;}
+.matrix th.rot > div{transform:translateX(6px) rotate(-55deg);width:22px;transform-origin:left bottom;font-size:11px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--neutral-800);}
+.mcell{text-align:center;font-weight:700;font-size:11px;}
+.mfill-hi{background:var(--red-100);color:var(--red-700);}
+.mfill-md{background:var(--yellow-100);color:var(--yellow-700);}
+.mfill-lo{background:var(--brand-50);color:var(--brand-600);}
+.mempty{color:var(--neutral-200);}
+.namecol{font-weight:600;white-space:nowrap;}
+.idxbadge{display:inline-flex;width:20px;height:20px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:7px;}
+/* bars */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:13px;}
+.bar-row .nm{width:130px;flex:none;font-weight:500;}
+.bar-track{flex:1;height:18px;background:var(--neutral-100);border-radius:4px;overflow:hidden;position:relative;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{width:52px;text-align:right;flex:none;font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-tertiary);}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-tertiary);margin-top:10px;}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.sw{width:11px;height:11px;border-radius:3px;display:inline-block;}
+.geo-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;}
+.arrow{color:var(--neutral-400);}
+.cluster-card{border-left:4px solid;padding:12px 14px;border-radius:var(--rd8);background:var(--neutral-50);margin-bottom:10px;font-size:13px;}
+.footnote{font-size:12px;color:var(--text-tertiary);margin-top:6px;}
+ul.tight{margin:6px 0 0;padding-left:18px;} ul.tight li{margin-bottom:4px;font-size:13px;}
+.tag-list{display:flex;flex-wrap:wrap;gap:5px;}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr);}.two,.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>Transaction Cluster &amp; Overlap Analysis</h1>
+  <p class="sub">10 Socure ID+ verifications &middot; pulled 2026-07-01 &middot; all Colorado / Denver-metro identities</p>
+ </header>
+
+ <section>
+  <div class="alert alert-warning" style="margin-bottom:10px">
+   <div><b>Read the decisions with caution.</b> All 10 returned <b>accept</b> despite Sigma fraud scores up to 0.923. The decision model is named <span class="mono">"Baseline v7_copy_copy March 16, 2026_copy"</span> &mdash; a copy-of-a-copy, i.e. a sandbox/test policy, not tuned production. Treat "accept" as non-authoritative and this batch as likely test/synthetic data.</div>
+  </div>
+ </section>
+
+ <section>
+  <div class="kpis">
+   <div class="kpi"><div class="n">10</div><div class="l">Transactions</div></div>
+   <div class="kpi red"><div class="n">7</div><div class="l">VoIP / non-carrier phones</div></div>
+   <div class="kpi red"><div class="n">1&rarr;2</div><div class="l">Phone shared by 2 identities</div></div>
+   <div class="kpi amber"><div class="n">2</div><div class="l">Identical device twins</div></div>
+   <div class="kpi amber"><div class="n">3</div><div class="l">IP in wrong state</div></div>
+   <div class="kpi brand"><div class="n">10/10</div><div class="l">Accepted (test model)</div></div>
+  </div>
+ </section>
+
+ <!-- CONNECTION GRAPH -->
+ <section class="card">
+  <div class="sec-head"><h2>Connection graph</h2><p class="sub">How the 10 transactions link to each other. Toggle link types; hover a node to isolate its connections.</p></div>
+  <div class="graph-controls" id="controls"></div>
+  <svg id="graph" viewBox="0 0 880 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Connection graph of linked transactions"></svg>
+  <div class="footnote">Node size &amp; color reflect number of risk flags (red = high, amber = medium, green = low). The <b>#</b> inside each node is the row index used throughout this report.</div>
+ </section>
+
+ <!-- CLUSTERS -->
+ <section>
+  <div class="two">
+   <div class="card">
+    <div class="sec-head"><h2>Identified clusters</h2></div>
+    <div class="cluster-card" style="border-color:var(--red-600)">
+     <h3>Cluster A &mdash; rows 7 &amp; 8 (hard link)</h3>
+     Jamie Mackey &amp; Khailaya Staten share the <b>same phone number</b>, both on <b>Android 16</b>, both on the <b>same Chrome build</b>, devices first seen <b>the same day (6/13)</b>. Row 8 runs an in-app <b>Webview</b> (automation/embedded frame). Two "different people," one operator.
+    </div>
+    <div class="cluster-card" style="border-color:var(--accent-600)">
+     <h3>Device twin &mdash; rows 1 &amp; 2</h3>
+     Andrea Steinberg &amp; Terese Lisbeth report the <b>exact same device fingerprint</b>: <span class="mono">Windows NT 19.0.0 / Chrome 148.0.7778.217</span>. That OS version <b>does not exist</b> (real Windows tops out at NT 10.0) &mdash; a spoofed/emulated user-agent shared by both. These two looked "clean" on the phone axis; the device layer outs them.
+    </div>
+    <div class="cluster-card" style="border-color:var(--yellow-600)">
+     <h3>Cluster B &mdash; rows 4, 5, 9 (burst)</h3>
+     Kayla Dennis, Chloe Irvin &amp; Shanice Hatcher: devices first seen on <b>6/16 within ~32 minutes</b> of each other. Heavy overlap on SSN-tied-to-multiple-DOBs, consortium phone/email reuse, and proxy/VPN IPs (rows 4 &amp; 9 both run VPN + cloud + known-proxy simultaneously).
+    </div>
+    <div class="cluster-card" style="border-color:var(--neutral-400)">
+     <h3>Outliers</h3>
+     <b>Row 0 (Melanie Schultz):</b> desktop Linux, IP in New Jersey (&gt;1,000 mi from claimed CO). <b>Row 6 (Evgeny Latyshev):</b> only foreign name, old macOS + Safari, NY-issued SSN, phone validates but caught on consortium reuse. <b>Row 3</b> is the least-linked.
+    </div>
+   </div>
+   <div class="card">
+    <div class="sec-head"><h2>The common signature</h2></div>
+    <div class="alert alert-info" style="margin-bottom:12px"><div>Solid identity cores, fake contact channels. Name + address + SSN validate at 0.99 and addresses are real / residential / deliverable &mdash; but the phones, IPs and (in two cases) the device OS are disposable or spoofed.</div></div>
+    <h3 style="margin-bottom:6px">Attribute overlaps that recur</h3>
+    <ul class="tight">
+     <li><b>7 of 10</b> use VoIP / non-carrier phones that validate to <i>nobody</i> in the identity (KYC phone match = 0.01). The VoIP set and the phone-fails-validation set are <b>identical</b>.</li>
+     <li><b>5 of 10</b> phones were first seen &lt;60 days ago (fresh burners).</li>
+     <li><b>3 of 10</b> share a phone+email combo seen repeatedly across Socure's consortium (ring velocity, R659).</li>
+     <li><b>3 of 10</b> IPs geolocate to the wrong state; <b>2</b> route through VPN/cloud proxies.</li>
+     <li><b>nameAddressCorrelation = 0.98 on all 10</b> and namePhoneCorrelation = 0.49 on 7 &mdash; suspiciously uniform, consistent with placeholder/test values.</li>
+    </ul>
+   </div>
+  </div>
+ </section>
+
+ <!-- OVERLAP MATRIX -->
+ <section class="card">
+  <div class="sec-head"><h2>Risk-flag overlap matrix</h2><p class="sub">Where flags stack across transactions. Column totals at the bottom show the most widespread signals.</p></div>
+  <div class="matrix"><table id="matrix"></table></div>
+  <div class="legend">
+   <span><span class="sw" style="background:var(--red-100)"></span>high-severity flag</span>
+   <span><span class="sw" style="background:var(--yellow-100)"></span>medium</span>
+   <span><span class="sw" style="background:var(--brand-50)"></span>contextual</span>
+  </div>
+ </section>
+
+ <!-- DEVICE + GEO -->
+ <section>
+  <div class="two">
+   <div class="card">
+    <div class="sec-head"><h2>Device &amp; OS analysis</h2></div>
+    <div class="alert alert-error" style="margin-bottom:12px"><div><b>Impossible OS version.</b> Rows 1 &amp; 2 report <span class="mono">Windows NT 19.0.0</span>. Windows has never used NT 19 &mdash; Windows 10 and 11 both report NT 10.0. This is a fabricated user-agent, and it is <b>identical</b> across both rows.</div></div>
+    <div id="osdist"></div>
+    <ul class="tight" style="margin-top:12px">
+     <li><b>Row 8</b> runs <span class="mono">Chrome Webview</span> &mdash; an embedded/in-app browser often used by automation, not a normal consumer browser.</li>
+     <li><b>Row 0</b> runs desktop <b>Linux</b> (5.13.0) &mdash; ~4% consumer share; unusual for retail identity checks.</li>
+     <li>Browser builds cluster with the links: <span class="mono">...7778.178</span> on rows 0/7/8, <span class="mono">...7778.217</span> on rows 1/2.</li>
+    </ul>
+   </div>
+   <div class="card">
+    <div class="sec-head"><h2>Claimed address vs. device IP location</h2></div>
+    <div id="geolist"></div>
+    <div class="footnote" style="margin-top:10px">IP geolocation from the device module. Same-metro differences (e.g. Denver&harr;Englewood) are normal; <span class="chip chip-err">cross-state</span> gaps are the concern.</div>
+   </div>
+  </div>
+ </section>
+
+ <!-- SSN -->
+ <section class="card">
+  <div class="sec-head"><h2>SSN issuance geography</h2></div>
+  <div class="alert alert-warning" style="margin-bottom:14px">
+   <div><b>Important caveat.</b> The first three SSN digits only encode an issuing state for cards assigned <b>before June 25, 2011</b>, when the SSA switched to <b>randomized assignment</b>. After that date the digits carry no geographic meaning. These subjects were born 1971&ndash;1993, so their cards were <i>most likely</i> issued pre-2011 and the mapping probably applies &mdash; but it reflects <b>where the card was issued, not birthplace or current residence</b>, and it breaks entirely for anyone issued a number post-2011 (plausibly row 6, a foreign name). Treat this as a <b>soft, corroborating signal only</b>.</div>
+  </div>
+  <div class="matrix"><table id="ssntable"></table></div>
+ </section>
+
+ <!-- SIGMA -->
+ <section class="card">
+  <div class="sec-head"><h2>Sigma fraud score vs. decision</h2><p class="sub">Higher = more fraud risk. Note every transaction was accepted regardless.</p></div>
+  <div id="sigmabars"></div>
+  <div class="legend"><span><span class="sw" style="background:var(--red-500)"></span>Sigma &ge; 0.85</span><span><span class="sw" style="background:var(--accent-500)"></span>0.60&ndash;0.85</span><span><span class="sw" style="background:var(--green-500)"></span>&lt; 0.60</span><span style="margin-left:auto">All decisions: <span class="chip chip-ok">accept</span> &times;10</span></div>
+ </section>
+
+ <!-- DETAIL TABLE -->
+ <section class="card">
+  <div class="sec-head"><h2>Per-transaction detail</h2></div>
+  <div class="matrix"><table id="detail"></table></div>
+ </section>
+
+ <footer class="footnote" style="margin-top:24px;border-top:1px solid var(--neutral-200);padding-top:14px">
+  Source: transaction-lookup export (10 records). Reason-code definitions fetched live from the Socure API. Device, phone, IP and correlation signals parsed from each transaction's response. Generated 2026-07-01. Analytical assessment only &mdash; not an authoritative fraud determination.
+ </footer>
+</div>
+
+<script>
+const DATA = [{"idx": 0, "txn": "94006df5", "first": "MELANIE", "last": "SCHULTZ", "dob": "19731109", "ssn": "516215961", "ssn_state": "MT", "email": "unclebens@yahoo.com", "phone": "+19832240261", "addr": "2855 ROCK CREEK CIR UNIT 157", "city": "SUPERIOR", "state": "CO", "zip": "80027", "ip": "96.225.96.33", "ip_city": "Randolph", "ip_state": "NJ", "os": "Linux", "osVer": "5.13.0", "browser": "Chrome", "browserVer": "148.0.7778.178", "firstSeen": "2026-06-11 17:43:10", "lastSeen": "2026-06-11 17:43:10", "singleUse": true, "sigma": 0.857, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.95, "namePhone": 0.49, "emailRisk": 0.637, "phoneRisk": 0.951, "addrRisk": 0.944, "fv_phone": 0.01, "f_voip": true, "f_newphone": false, "f_ssn_multidob": false, "f_ssn_nophone": false, "f_ip_far": true, "f_proxy": false, "f_velocity": false, "f_staleaddr": false, "geo_mismatch": true, "f_spoof_os": false, "f_webview": false, "f_single_use": true, "flagcount": 4, "label": "Melanie Schultz"}, {"idx": 1, "txn": "4584eda4", "first": "Andrea", "last": "Steinberg", "dob": "19850406", "ssn": "521472825", "ssn_state": "CO", "email": "asteinbergco@gmail.com", "phone": "+17203418719", "addr": "2210 S Linley Ct", "city": "Denver", "state": "CO", "zip": "80219", "ip": "174.16.202.40", "ip_city": "Denver", "ip_state": "CO", "os": "Windows NT", "osVer": "19.0.0", "browser": "Chrome", "browserVer": "148.0.7778.217", "firstSeen": "2026-06-12 22:07:47", "lastSeen": "2026-06-12 23:05:19", "singleUse": false, "sigma": 0.426, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.99, "emailRisk": 0.316, "phoneRisk": 0.116, "addrRisk": 0.812, "fv_phone": 0.99, "f_voip": false, "f_newphone": false, "f_ssn_multidob": false, "f_ssn_nophone": false, "f_ip_far": false, "f_proxy": false, "f_velocity": false, "f_staleaddr": true, "geo_mismatch": false, "f_spoof_os": true, "f_webview": false, "f_single_use": false, "flagcount": 2, "label": "Andrea Steinberg"}, {"idx": 2, "txn": "2da3d93d", "first": "Terese", "last": "Lisbeth", "dob": "19710220", "ssn": "590443422", "ssn_state": "FL", "email": "tereseclisbeth@gmail.com", "phone": "+13215574215", "addr": "3460 S PLATTE RIVER DR APT 8305", "city": "SHERIDAN", "state": "CO", "zip": "80110", "ip": "67.190.123.90", "ip_city": "Englewood", "ip_state": "CO", "os": "Windows NT", "osVer": "19.0.0", "browser": "Chrome", "browserVer": "148.0.7778.217", "firstSeen": "2026-06-14 21:19:21", "lastSeen": "2026-06-14 21:34:06", "singleUse": false, "sigma": 0.542, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.03, "namePhone": 0.98, "emailRisk": 0.565, "phoneRisk": 0.603, "addrRisk": 0.871, "fv_phone": 0.99, "f_voip": false, "f_newphone": false, "f_ssn_multidob": false, "f_ssn_nophone": false, "f_ip_far": false, "f_proxy": false, "f_velocity": false, "f_staleaddr": false, "geo_mismatch": false, "f_spoof_os": true, "f_webview": false, "f_single_use": false, "flagcount": 1, "label": "Terese Lisbeth"}, {"idx": 3, "txn": "ef3f432c", "first": "Summer", "last": "Crawford", "dob": "19910208", "ssn": "614483050", "ssn_state": "?", "email": "SummerDawnCrawford@yahoo.com", "phone": "+17207803220", "addr": "5250 W 80th Ave #107I", "city": "Arvada", "state": "CO", "zip": "80003", "ip": "172.59.229.122", "ip_city": "Denver", "ip_state": "CO", "os": "Mac OS", "osVer": "11.2.0", "browser": "Chrome", "browserVer": "147.0.7727.55", "firstSeen": "2026-06-16 05:03:12", "lastSeen": "2026-06-16 05:07:37", "singleUse": false, "sigma": 0.921, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.49, "namePhone": 0.49, "emailRisk": 0.851, "phoneRisk": 0.895, "addrRisk": 0.863, "fv_phone": 0.01, "f_voip": true, "f_newphone": false, "f_ssn_multidob": false, "f_ssn_nophone": false, "f_ip_far": false, "f_proxy": false, "f_velocity": false, "f_staleaddr": true, "geo_mismatch": false, "f_spoof_os": false, "f_webview": false, "f_single_use": false, "flagcount": 2, "label": "Summer Crawford"}, {"idx": 4, "txn": "88043e87", "first": "Kayla", "last": "Dennis", "dob": "19900303", "ssn": "521772716", "ssn_state": "CO", "email": "kayladennis2015@gmail.com", "phone": "+17209911968", "addr": "1346 W 44TH AVE", "city": "DENVER", "state": "CO", "zip": "80211", "ip": "83.136.182.163", "ip_city": "Denver", "ip_state": "CO", "os": "Mac OS", "osVer": "11.5.0", "browser": "Chrome", "browserVer": "146.0.7680.164", "firstSeen": "2026-06-16 18:05:30", "lastSeen": "2026-06-16 18:11:43", "singleUse": false, "sigma": 0.861, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.49, "emailRisk": 0.703, "phoneRisk": 0.913, "addrRisk": 0.891, "fv_phone": 0.01, "f_voip": true, "f_newphone": true, "f_ssn_multidob": true, "f_ssn_nophone": true, "f_ip_far": false, "f_proxy": true, "f_velocity": true, "f_staleaddr": true, "geo_mismatch": false, "f_spoof_os": false, "f_webview": false, "f_single_use": false, "flagcount": 7, "label": "Kayla Dennis"}, {"idx": 5, "txn": "cb7e428d", "first": "CHLOE", "last": "IRVIN", "dob": "19930817", "ssn": "524896061", "ssn_state": "CO", "email": "chloeirvin@yahoo.com", "phone": "+17209282117", "addr": "8350 E YALE AVE APT F107", "city": "DENVER", "state": "CO", "zip": "80231", "ip": "75.70.248.3", "ip_city": "Denver", "ip_state": "CO", "os": "Mac OS", "osVer": "14.2.1", "browser": "Chrome", "browserVer": "148.0.7778.168", "firstSeen": "2026-06-16 18:21:27", "lastSeen": "2026-06-16 18:25:50", "singleUse": false, "sigma": 0.837, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.49, "emailRisk": 0.579, "phoneRisk": 0.908, "addrRisk": 0.949, "fv_phone": 0.01, "f_voip": true, "f_newphone": true, "f_ssn_multidob": true, "f_ssn_nophone": true, "f_ip_far": false, "f_proxy": false, "f_velocity": false, "f_staleaddr": true, "geo_mismatch": false, "f_spoof_os": false, "f_webview": false, "f_single_use": false, "flagcount": 5, "label": "Chloe Irvin"}, {"idx": 6, "txn": "b030cece", "first": "Evgeny", "last": "Latyshev", "dob": "19880812", "ssn": "053239443", "ssn_state": "NY", "email": "latgenus@gmail.com", "phone": "+13039943585", "addr": "16363 E FREMONT AVE APT 1021", "city": "AURORA", "state": "CO", "zip": "80016", "ip": "67.166.50.72", "ip_city": "Littleton", "ip_state": "CO", "os": "Mac OS", "osVer": "10.15.7", "browser": "Safari", "browserVer": "26.5", "firstSeen": "2026-06-18 12:57:17", "lastSeen": "2026-06-18 12:57:17", "singleUse": true, "sigma": 0.537, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.49, "namePhone": 0.86, "emailRisk": 0.857, "phoneRisk": 0.739, "addrRisk": 0.933, "fv_phone": 0.99, "f_voip": false, "f_newphone": false, "f_ssn_multidob": false, "f_ssn_nophone": false, "f_ip_far": false, "f_proxy": false, "f_velocity": true, "f_staleaddr": false, "geo_mismatch": false, "f_spoof_os": false, "f_webview": false, "f_single_use": true, "flagcount": 2, "label": "Evgeny Latyshev"}, {"idx": 7, "txn": "63ae2b40", "first": "Jamie", "last": "Mackey", "dob": "19771114", "ssn": "524256067", "ssn_state": "CO", "email": "jkaymackey@yahoo.com", "phone": "+17202480372", "addr": "3251 N CLAYTON ST", "city": "DENVER", "state": "CO", "zip": "80205", "ip": "97.213.65.131", "ip_city": "Aurora", "ip_state": "CO", "os": "Android", "osVer": "16", "browser": "Chrome", "browserVer": "148.0.7778.178", "firstSeen": "2026-06-13 11:02:26", "lastSeen": "2026-06-13 11:02:26", "singleUse": true, "sigma": 0.918, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.49, "emailRisk": 0.492, "phoneRisk": 0.899, "addrRisk": 0.874, "fv_phone": 0.01, "f_voip": true, "f_newphone": true, "f_ssn_multidob": false, "f_ssn_nophone": true, "f_ip_far": false, "f_proxy": false, "f_velocity": false, "f_staleaddr": true, "geo_mismatch": false, "f_spoof_os": false, "f_webview": false, "f_single_use": true, "flagcount": 5, "label": "Jamie Mackey"}, {"idx": 8, "txn": "f7e29abb", "first": "KHAILAYA", "last": "STATEN", "dob": "19780112", "ssn": "523218477", "ssn_state": "CO", "email": "khai1300@gmail.com", "phone": "+17202480372", "addr": "9842 E IDAHO ST", "city": "AURORA", "state": "CO", "zip": "80247", "ip": "23.117.80.7", "ip_city": "Green Bay", "ip_state": "WI", "os": "Android", "osVer": "16", "browser": "Chrome Webview", "browserVer": "148.0.7778.178", "firstSeen": "2026-06-13 18:10:55", "lastSeen": "2026-06-13 18:20:47", "singleUse": false, "sigma": 0.806, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.49, "emailRisk": 0.642, "phoneRisk": 0.97, "addrRisk": 0.896, "fv_phone": 0.01, "f_voip": true, "f_newphone": true, "f_ssn_multidob": true, "f_ssn_nophone": true, "f_ip_far": true, "f_proxy": false, "f_velocity": true, "f_staleaddr": false, "geo_mismatch": true, "f_spoof_os": false, "f_webview": true, "f_single_use": false, "flagcount": 8, "label": "Khailaya Staten"}, {"idx": 9, "txn": "d8871528", "first": "SHANICE", "last": "HATCHER", "dob": "19930624", "ssn": "350884228", "ssn_state": "IL", "email": "tonyhatcher53@yahoo.com", "phone": "+17206984764", "addr": "8826 E FLORIDA AVE APT 104", "city": "DENVER", "state": "CO", "zip": "80247", "ip": "98.159.233.212", "ip_city": "Albuquerque", "ip_state": "NM", "os": "Mac OS", "osVer": "11.6.6", "browser": "Chrome", "browserVer": "147.0.7727.102", "firstSeen": "2026-06-16 18:37:19", "lastSeen": "2026-06-16 18:37:19", "singleUse": true, "sigma": 0.923, "decision": "accept", "nameAddr": 0.98, "nameEmail": 0.99, "namePhone": 0.49, "emailRisk": 0.77, "phoneRisk": 0.955, "addrRisk": 0.896, "fv_phone": 0.01, "f_voip": true, "f_newphone": true, "f_ssn_multidob": false, "f_ssn_nophone": true, "f_ip_far": true, "f_proxy": true, "f_velocity": false, "f_staleaddr": false, "geo_mismatch": true, "f_spoof_os": false, "f_webview": false, "f_single_use": true, "flagcount": 7, "label": "Shanice Hatcher"}];
+const EDGES = [{"a": 7, "b": 8, "t": "phone"}, {"a": 1, "b": 2, "t": "device"}, {"a": 0, "b": 7, "t": "build"}, {"a": 0, "b": 8, "t": "build"}, {"a": 4, "b": 5, "t": "temporal"}, {"a": 4, "b": 9, "t": "temporal"}, {"a": 5, "b": 9, "t": "temporal"}, {"a": 4, "b": 6, "t": "velocity"}, {"a": 6, "b": 8, "t": "velocity"}, {"a": 4, "b": 8, "t": "velocity"}];
+const EMETA = {"phone": {"label": "Shared phone number", "color": "var(--red-600)", "w": 4, "desc": "Same mobile +1 720-248-0372 on two different identities"}, "device": {"label": "Identical device fingerprint", "color": "var(--accent-600)", "w": 3.5, "desc": "Same spoofed \"Windows NT 19.0.0\" + identical Chrome build"}, "build": {"label": "Same browser build", "color": "var(--brand-500)", "w": 2, "desc": "Identical Chrome 148.0.7778.178 build string"}, "temporal": {"label": "Devices created same window", "color": "var(--yellow-600)", "w": 2, "desc": "Device first-seen timestamps minutes apart"}, "velocity": {"label": "Consortium phone+email reuse", "color": "#9333EA", "w": 2.5, "desc": "R659 - same phone/email combo seen 2+ times across Socure network in 60d"}};
+
+/* ============ CONNECTION GRAPH ============ */
+const svg = document.getElementById('graph');
+const NS='http://www.w3.org/2000/svg';
+const CX=440, CY=270, R=195;
+const pos={};
+const N=DATA.length;
+DATA.forEach((d,i)=>{
+  const ang = (2*Math.PI*i/N) - Math.PI/2;
+  pos[d.idx]={x:CX+R*Math.cos(ang), y:CY+R*Math.sin(ang)};
+});
+function riskColor(fc){ if(fc>=4) return {fill:'var(--red-600)',ring:'var(--red-200)'}; if(fc>=2) return {fill:'var(--accent-500)',ring:'var(--accent-200)'}; return {fill:'var(--green-500)',ring:'var(--green-200)'}; }
+function nodeR(fc){ return 20 + fc*2.2; }
+
+const activeTypes = new Set(Object.keys(EMETA));
+const edgeEls=[]; const nodeEls={};
+
+function drawEdges(){
+  edgeEls.forEach(e=>e.remove); 
+}
+// build controls
+const ctr=document.getElementById('controls');
+Object.entries(EMETA).forEach(([k,m])=>{
+  const b=document.createElement('div'); b.className='tog'; b.dataset.t=k;
+  b.innerHTML=`<span class="dot" style="background:${m.color}"></span>${m.label}`;
+  b.title=m.desc;
+  b.onclick=()=>{ if(activeTypes.has(k)){activeTypes.delete(k);b.classList.add('off');}else{activeTypes.add(k);b.classList.remove('off');} render(); };
+  ctr.appendChild(b);
+});
+
+function render(){
+  svg.innerHTML='';
+  // edges first
+  EDGES.forEach(e=>{
+    if(!activeTypes.has(e.t)) return;
+    const m=EMETA[e.t]; const a=pos[e.a], b=pos[e.b];
+    const ln=document.createElementNS(NS,'line');
+    ln.setAttribute('x1',a.x);ln.setAttribute('y1',a.y);ln.setAttribute('x2',b.x);ln.setAttribute('y2',b.y);
+    ln.setAttribute('stroke',m.color);ln.setAttribute('stroke-width',m.w);
+    ln.setAttribute('stroke-linecap','round');ln.setAttribute('opacity','0.72');
+    ln.setAttribute('class','gedge');ln.dataset.a=e.a;ln.dataset.b=e.b;
+    svg.appendChild(ln);
+  });
+  // nodes
+  DATA.forEach(d=>{
+    const p=pos[d.idx]; const c=riskColor(d.flagcount); const rr=nodeR(d.flagcount);
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','gnode'); g.dataset.idx=d.idx;
+    const ring=document.createElementNS(NS,'circle');
+    ring.setAttribute('cx',p.x);ring.setAttribute('cy',p.y);ring.setAttribute('r',rr+ (d.f_voip?5:0));
+    ring.setAttribute('fill','none');ring.setAttribute('stroke',d.f_voip?'var(--red-300)':'transparent');ring.setAttribute('stroke-width','2');ring.setAttribute('stroke-dasharray','3 3');
+    g.appendChild(ring);
+    const circ=document.createElementNS(NS,'circle');
+    circ.setAttribute('cx',p.x);circ.setAttribute('cy',p.y);circ.setAttribute('r',rr);
+    circ.setAttribute('fill',c.fill);circ.setAttribute('stroke','#fff');circ.setAttribute('stroke-width','2.5');
+    g.appendChild(circ);
+    const idl=document.createElementNS(NS,'text');
+    idl.setAttribute('x',p.x);idl.setAttribute('y',p.y+4);idl.setAttribute('text-anchor','middle');idl.setAttribute('class','idxlbl');
+    idl.textContent=d.idx; g.appendChild(idl);
+    // name label outside
+    const out = R+rr+4; const ang=Math.atan2(p.y-CY,p.x-CX);
+    const lx=CX+(R+34)*Math.cos(ang), ly=CY+(R+34)*Math.sin(ang);
+    const t=document.createElementNS(NS,'text');
+    const anchor = Math.cos(ang)>0.25?'start':(Math.cos(ang)<-0.25?'end':'middle');
+    t.setAttribute('x',lx);t.setAttribute('y',ly+3);t.setAttribute('text-anchor',anchor);
+    t.textContent=d.label; g.appendChild(t);
+    g.addEventListener('mouseenter',()=>highlight(d.idx));
+    g.addEventListener('mouseleave',clearHi);
+    svg.appendChild(g);
+  });
+}
+function highlight(idx){
+  const connected=new Set([idx]);
+  EDGES.forEach(e=>{ if(!activeTypes.has(e.t))return; if(e.a==idx)connected.add(e.b); if(e.b==idx)connected.add(e.a);});
+  svg.querySelectorAll('.gedge').forEach(l=>{ const on=(l.dataset.a==idx||l.dataset.b==idx); l.classList.toggle('dim',!on); });
+  svg.querySelectorAll('.gnode').forEach(g=>{ g.classList.toggle('dim', !connected.has(+g.dataset.idx)); });
+}
+function clearHi(){ svg.querySelectorAll('.dim').forEach(e=>e.classList.remove('dim')); }
+render();
+
+/* ============ OVERLAP MATRIX ============ */
+const COLS=[
+ ['f_voip','VoIP / non-carrier phone','hi'],
+ ['f_newphone','Phone < 60 days old','hi'],
+ ['f_ssn_multidob','SSN &rarr; multiple DOBs','hi'],
+ ['f_ssn_nophone','SSN not linked to phone (2y)','md'],
+ ['geo_mismatch','IP in different state','hi'],
+ ['f_ip_far','IP > 100 mi from address','md'],
+ ['f_proxy','VPN / cloud / proxy IP','hi'],
+ ['f_velocity','Consortium phone+email reuse','hi'],
+ ['f_spoof_os','Spoofed OS version','hi'],
+ ['f_webview','In-app Webview browser','md'],
+ ['f_single_use','Single-use device','md'],
+ ['f_staleaddr','Stale / multiple addresses','lo'],
+];
+function idxBadge(d){ const c=riskColor(d.flagcount).fill; return `<span class="idxbadge" style="background:${c}">${d.idx}</span>`; }
+(function(){
+  const t=document.getElementById('matrix');
+  let h='<thead><tr><th style="text-align:left">Identity</th>';
+  COLS.forEach(c=>h+=`<th class="rot"><div>${c[1]}</div></th>`);
+  h+='<th style="text-align:center">Total</th></tr></thead><tbody>';
+  DATA.forEach(d=>{
+    h+=`<tr><td class="namecol">${idxBadge(d)}${d.label}</td>`;
+    COLS.forEach(c=>{
+      const on=d[c[0]];
+      if(on){ h+=`<td class="mcell mfill-${c[2]}">&#10003;</td>`; }
+      else { h+=`<td class="mcell mempty">&middot;</td>`; }
+    });
+    h+=`<td class="mcell" style="font-weight:700">${d.flagcount}</td></tr>`;
+  });
+  // totals
+  h+='<tr style="background:var(--neutral-50);font-weight:700"><td style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Column total</td>';
+  COLS.forEach(c=>{ const tot=DATA.filter(d=>d[c[0]]).length; h+=`<td class="mcell">${tot}</td>`; });
+  h+='<td></td></tr>';
+  h+='</tbody>'; t.innerHTML=h;
+})();
+
+/* ============ OS DIST ============ */
+(function(){
+  const counts={}; DATA.forEach(d=>{const k=d.os+' '+d.osVer; counts[d.os]=(counts[d.os]||0)+1;});
+  const total=DATA.length; const order=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const palette={'Mac OS':'var(--brand-500)','Windows NT':'var(--red-500)','Android':'var(--accent-500)','Linux':'var(--neutral-600)'};
+  let h='';
+  order.forEach(([os,ct])=>{
+    const pct=Math.round(ct/total*100);
+    const note = os==='Windows NT'?' <span class="chip chip-err">spoofed v19</span>':(os==='Linux'?' <span class="chip chip-warn">unusual</span>':'');
+    h+=`<div class="bar-row"><div class="nm">${os}${note}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${palette[os]||'var(--neutral-500)'}"></div></div><div class="bar-val">${ct} (${pct}%)</div></div>`;
+  });
+  document.getElementById('osdist').innerHTML=h;
+})();
+
+/* ============ GEO LIST ============ */
+(function(){
+  let h='';
+  DATA.forEach(d=>{
+    const mism=d.geo_mismatch;
+    const chip = mism?`<span class="chip chip-err">cross-state</span>`:`<span class="chip chip-ok">same state</span>`;
+    h+=`<div class="geo-row"><span style="width:150px;flex:none">${idxBadge(d)}${d.label}</span>`+
+       `<span class="mono" style="color:var(--text-tertiary)">${d.city}, ${d.state}</span>`+
+       `<span class="arrow">&rarr;</span>`+
+       `<span class="mono" style="font-weight:${mism?600:400};color:${mism?'var(--red-700)':'var(--text-primary)'}">${d.ip_city}, ${d.ip_state}</span>`+
+       `<span style="margin-left:auto">${chip}</span></div>`;
+  });
+  document.getElementById('geolist').innerHTML=h;
+})();
+
+/* ============ SSN TABLE ============ */
+(function(){
+  const t=document.getElementById('ssntable');
+  let h='<thead><tr><th>Identity</th><th>SSN (area)</th><th>Issuing state (pre-2011)</th><th>Residence</th><th>DOB</th><th>Assessment</th></tr></thead><tbody>';
+  DATA.forEach(d=>{
+    const area=d.ssn.substring(0,3);
+    const out = d.ssn_state!==d.state;
+    const yr = d.dob.substring(0,4);
+    let note;
+    if(d.first==='Evgeny') note='<span class="chip chip-warn">foreign name &ndash; SSN geo may not apply</span>';
+    else if(out) note='<span class="chip chip-info">issued out-of-state (soft signal)</span>';
+    else note='<span class="chip chip-neu">matches residence</span>';
+    h+=`<tr><td class="namecol">${idxBadge(d)}${d.label}</td>`+
+       `<td class="mono">${area}-xx-xxxx</td>`+
+       `<td><b>${d.ssn_state}</b></td>`+
+       `<td>${d.state}</td>`+
+       `<td class="mono">${yr}</td>`+
+       `<td>${note}</td></tr>`;
+  });
+  h+='</tbody>'; t.innerHTML=h;
+})();
+
+/* ============ SIGMA BARS ============ */
+(function(){
+  const sorted=[...DATA].sort((a,b)=>b.sigma-a.sigma);
+  let h='';
+  sorted.forEach(d=>{
+    const s=d.sigma; const col = s>=0.85?'var(--red-500)':(s>=0.60?'var(--accent-500)':'var(--green-500)');
+    h+=`<div class="bar-row"><div class="nm">${idxBadge(d)}${d.label}</div><div class="bar-track"><div class="bar-fill" style="width:${(s*100).toFixed(0)}%;background:${col}"></div></div><div class="bar-val">${s.toFixed(3)}</div></div>`;
+  });
+  document.getElementById('sigmabars').innerHTML=h;
+})();
+
+/* ============ DETAIL TABLE ============ */
+(function(){
+  const t=document.getElementById('detail');
+  let h='<thead><tr><th>#</th><th>Name</th><th>DOB</th><th>Phone</th><th>Phone match</th><th>Device</th><th>IP loc</th><th>Sigma</th><th>Flags</th></tr></thead><tbody>';
+  DATA.forEach(d=>{
+    const pm = d.fv_phone<0.5?`<span class="chip chip-err">${d.fv_phone.toFixed(2)}</span>`:`<span class="chip chip-ok">${d.fv_phone.toFixed(2)}</span>`;
+    const dev = `${d.os} ${d.osVer} / ${d.browser}`;
+    const devclass = (d.f_spoof_os||d.f_webview)?'style="color:var(--red-700);font-weight:600"':'';
+    h+=`<tr><td>${idxBadge(d)}</td><td class="namecol">${d.label}</td><td class="mono">${d.dob}</td>`+
+       `<td class="mono">${d.phone}</td><td>${pm}</td>`+
+       `<td class="mono" ${devclass}>${dev}</td>`+
+       `<td class="mono">${d.ip_city}, ${d.ip_state}</td>`+
+       `<td class="mono">${d.sigma.toFixed(3)}</td>`+
+       `<td style="font-weight:700;color:${riskColor(d.flagcount).fill}">${d.flagcount}</td></tr>`;
+  });
+  h+='</tbody>'; t.innerHTML=h;
+})();
+</script>
+</body>
+</html>
