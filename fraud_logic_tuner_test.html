@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Logic Tuner — Accepted Transactions</title>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --neutral-0:#FFFFFF;--neutral-50:#F7F8F8;--neutral-100:#EDEEF1;--neutral-200:#D8D8DF;--neutral-300:#B6BAC3;
+  --neutral-400:#8E95A2;--neutral-500:#6B7280;--neutral-600:#5B616E;--neutral-700:#4A4E5A;--neutral-800:#40444C;
+  --neutral-900:#2B2C33;--neutral-1000:#1A1B1F;
+  --brand-50:#F2F6FA;--brand-100:#E4ECF2;--brand-200:#C8D3DE;--brand-300:#9BB2C7;--brand-400:#627E99;
+  --brand-500:#2F5475;--brand-600:#113A5F;--brand-700:#113554;--brand-800:#0B2740;--brand-900:#092034;--brand-1000:#031321;
+  --accent-50:#FFF8EC;--accent-100:#FFF0D3;--accent-200:#FFDDA5;--accent-300:#FFC46D;--accent-400:#FF9F32;
+  --accent-500:#FF820A;--accent-600:#FF6900;--accent-700:#CC4B02;--accent-800:#A13A0B;--accent-900:#82320C;--accent-1000:#461704;
+  --red-50:#FEF3F2;--red-100:#FDE8E6;--red-200:#FAD4D1;--red-300:#F5B1AC;--red-400:#EE837E;--red-500:#E4514F;
+  --red-600:#D33C41;--red-700:#AE222A;--red-800:#921F2A;--red-900:#7D1E29;--red-1000:#460B11;
+  --yellow-50:#FCFBEA;--yellow-100:#F8F1C9;--yellow-200:#F3E294;--yellow-300:#EBCE59;--yellow-400:#E4B62B;
+  --yellow-500:#D4A61E;--yellow-600:#B58D17;--yellow-700:#926D16;--yellow-800:#79591A;--yellow-900:#684A1B;--yellow-1000:#3C280C;
+  --green-50:#EEFBF3;--green-100:#D5F6E1;--green-200:#AFEBC8;--green-300:#7BDAA9;--green-400:#45C285;
+  --green-500:#23A66B;--green-600:#189A62;--green-700:#116B47;--green-800:#10553A;--green-900:#0E4630;--green-1000:#07271C;
+  --text-primary:var(--neutral-1000);--text-secondary:var(--neutral-900);--text-tertiary:var(--neutral-700);
+  --text-placeholder:var(--neutral-500);--text-brand:var(--brand-600);--text-error:var(--red-700);
+  --text-warning:var(--yellow-700);--text-success:var(--green-700);
+  --bg-default:var(--neutral-50);--bg-medium:var(--neutral-100);
+  --shadow-surface:0 1px 2px 0 rgba(0,0,0,0.05);--shadow-raised:0 2px 8px 0 rgba(0,0,0,0.08);
+  --shadow-small:0 2px 8px 0 rgba(0,0,0,0.04),0 6px 16px 0 rgba(0,0,0,0.06);
+  --sp2:2px;--sp4:4px;--sp6:6px;--sp8:8px;--sp12:12px;--sp16:16px;--sp20:20px;--sp24:24px;--sp32:32px;--sp40:40px;
+  --rd2:2px;--rd4:4px;--rd6:6px;--rd8:8px;--rd12:12px;--rd16:16px;
+}
+*{box-sizing:border-box;}
+body{font-family:'Albert Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  color:var(--text-primary);background:var(--bg-default);margin:0;-webkit-font-smoothing:antialiased;line-height:1.4;}
+.wrap{max-width:1200px;margin:0 auto;padding:var(--sp24);}
+h1{font-size:28px;font-weight:600;line-height:1.1;margin:0 0 var(--sp4);}
+h2{font-size:20px;font-weight:600;margin:0 0 var(--sp4);}
+h3{font-size:16px;font-weight:600;margin:0 0 var(--sp12);}
+p{font-size:14px;margin:0 0 var(--sp8);color:var(--text-secondary);}
+.sub{color:var(--text-tertiary);font-size:14px;margin:0 0 var(--sp20);}
+.card{background:var(--neutral-0);border:1px solid var(--neutral-200);border-radius:var(--rd12);
+  box-shadow:var(--shadow-surface);padding:var(--sp24);margin-bottom:var(--sp20);}
+.card-tight{padding:var(--sp20);}
+.grid2{display:grid;grid-template-columns:1.15fr 0.85fr;gap:var(--sp20);align-items:start;}
+@media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+
+/* header bar */
+.masthead{display:flex;align-items:center;gap:var(--sp12);margin-bottom:var(--sp4);}
+.dot-brand{width:34px;height:34px;border-radius:var(--rd8);background:var(--brand-600);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.dot-brand svg{color:#fff;}
+
+/* KPI sticky bar */
+.kpibar{position:sticky;top:0;z-index:40;background:var(--neutral-0);border:1px solid var(--neutral-200);
+  border-radius:var(--rd12);box-shadow:var(--shadow-small);padding:var(--sp20) var(--sp24);margin-bottom:var(--sp20);
+  display:grid;grid-template-columns:auto 1fr auto;gap:var(--sp24);align-items:center;}
+@media(max-width:760px){.kpibar{grid-template-columns:1fr;}}
+.kpinum{display:flex;align-items:baseline;gap:var(--sp8);}
+.kpinum .big{font-size:40px;font-weight:700;line-height:1;color:var(--green-700);}
+.kpinum .of{font-size:18px;color:var(--text-tertiary);font-weight:500;}
+.kpinum .lbl{font-size:12px;color:var(--text-tertiary);display:block;margin-top:var(--sp2);}
+.bar{height:26px;border-radius:var(--rd6);overflow:hidden;display:flex;background:var(--neutral-100);border:1px solid var(--neutral-200);}
+.bar .seg-caught{background:var(--green-500);transition:width .2s;}
+.bar .seg-slip{background:var(--red-400);transition:width .2s;}
+.barlegend{display:flex;gap:var(--sp16);margin-top:var(--sp6);font-size:12px;color:var(--text-tertiary);}
+.barlegend span{display:inline-flex;align-items:center;gap:var(--sp6);}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;}
+.kpiactions{display:flex;gap:var(--sp8);flex-wrap:wrap;}
+
+/* buttons */
+.btn{font-family:inherit;font-size:13px;font-weight:500;line-height:1;border-radius:var(--rd4);cursor:pointer;border:none;
+  transition:background-color .15s,box-shadow .15s;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp6);
+  height:38px;padding:0 var(--sp16);}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px rgba(17,58,95,0.25);}
+.btn-contained{background:var(--brand-600);color:#fff;}
+.btn-contained:hover{background:var(--brand-900);}
+.btn-accent{background:var(--accent-600);color:#fff;}
+.btn-accent:hover{background:var(--accent-700);}
+.btn-outlined{background:transparent;color:var(--brand-600);border:1px solid var(--neutral-200);}
+.btn-outlined:hover{background:var(--neutral-50);}
+.btn svg{width:15px;height:15px;}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:var(--rd4);font-size:12px;font-weight:500;padding:2px 8px;line-height:1.4;}
+.chip-filled-success{background:var(--green-600);color:#fff;}
+.chip-filled-error{background:var(--red-600);color:#fff;}
+.chip-filled-warning{background:var(--yellow-600);color:#fff;}
+.chip-o-default{background:var(--neutral-100);color:var(--neutral-900);}
+.chip-o-warning{background:var(--yellow-50);color:var(--yellow-700);border:1px solid var(--yellow-100);}
+.chip-o-error{background:var(--red-50);color:var(--red-700);border:1px solid var(--red-100);}
+.chip-o-info{background:var(--brand-50);color:var(--brand-600);border:1px solid var(--brand-100);}
+.chip-o-success{background:var(--green-50);color:var(--green-700);border:1px solid var(--green-100);}
+.count-badge{background:var(--neutral-900);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:1px 7px;min-width:20px;text-align:center;}
+
+/* alerts */
+.alert{padding:var(--sp12) var(--sp16);border-radius:var(--rd8);border:1px solid;display:flex;align-items:flex-start;gap:var(--sp8);font-size:13px;margin-bottom:var(--sp16);}
+.alert svg{flex:0 0 auto;margin-top:1px;}
+.alert-info{color:var(--brand-600);background:var(--brand-50);border-color:var(--brand-100);}
+.alert-warning{color:var(--yellow-700);background:var(--yellow-50);border-color:var(--yellow-100);}
+.alert-error{color:var(--red-700);background:var(--red-50);border-color:var(--red-100);}
+
+/* metric strips */
+.metric{padding:var(--sp12) 0;border-bottom:1px solid var(--neutral-100);}
+.metric:last-child{border-bottom:none;}
+.metric.disabled{opacity:.5;}
+.metric-head{display:flex;align-items:center;gap:var(--sp8);flex-wrap:wrap;margin-bottom:var(--sp8);}
+.metric-name{font-size:14px;font-weight:600;}
+.metric-th{font-size:13px;color:var(--text-tertiary);}
+.metric-th b{color:var(--brand-600);font-weight:700;font-variant-numeric:tabular-nums;}
+.metric-enforced{font-size:11px;color:var(--text-placeholder);}
+.rule-enable{width:16px;height:16px;accent-color:var(--brand-600);cursor:pointer;}
+.track{position:relative;height:34px;background:linear-gradient(90deg,var(--green-50),var(--yellow-50) 60%,var(--red-50));
+  border:1px solid var(--neutral-200);border-radius:var(--rd6);margin:var(--sp4) 0;}
+.enforced-line{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--neutral-400);}
+.enforced-line::after{content:'current';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--neutral-400);white-space:nowrap;}
+.th-line{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px solid var(--brand-600);z-index:3;transition:left .05s;}
+.th-line::after{content:'';position:absolute;top:-5px;left:-4px;width:8px;height:8px;border-radius:50%;background:var(--brand-600);}
+.dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--neutral-400);border:1.5px solid #fff;
+  transform:translate(-50%,-50%);z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:background .1s;}
+.dot.hit{background:var(--red-500);width:13px;height:13px;z-index:4;}
+.slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:var(--neutral-200);outline:none;margin:var(--sp6) 0 var(--sp2);}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--brand-600);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);}
+.slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--brand-600);cursor:pointer;border:3px solid #fff;}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--text-placeholder);}
+
+/* reason code groups */
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp16);}
+@media(max-width:760px){.themes{grid-template-columns:1fr;}}
+.theme{border:1px solid var(--neutral-100);border-radius:var(--rd8);padding:var(--sp12);background:var(--neutral-50);}
+.theme h4{font-size:13px;font-weight:600;margin:0 0 var(--sp8);color:var(--brand-600);display:flex;justify-content:space-between;align-items:center;gap:var(--sp8);}
+.theme h4 .hits{font-size:11px;font-weight:500;color:var(--text-tertiary);}
+.codeitem{display:flex;align-items:flex-start;gap:var(--sp8);padding:var(--sp6);border-radius:var(--rd4);cursor:pointer;}
+.codeitem:hover{background:var(--neutral-100);}
+.codeitem input{margin-top:2px;width:15px;height:15px;accent-color:var(--red-600);cursor:pointer;flex:0 0 auto;}
+.codeitem .cc{font-weight:600;font-size:12px;font-family:ui-monospace,monospace;white-space:nowrap;}
+.codeitem .cd{font-size:11px;color:var(--text-tertiary);line-height:1.35;}
+.codeitem .cn{font-size:11px;font-weight:700;color:var(--red-600);white-space:nowrap;}
+
+/* outcome rows */
+.outcome{display:flex;align-items:flex-start;gap:var(--sp8);padding:var(--sp8) var(--sp12);border-radius:var(--rd6);
+  border:1px solid var(--neutral-100);margin-bottom:var(--sp6);background:var(--neutral-0);}
+.outcome.slip{border-color:var(--red-200);background:var(--red-50);}
+.outcome.caught{border-color:var(--green-200);}
+.outcome .oid{font-family:ui-monospace,monospace;font-size:12px;font-weight:600;flex:0 0 auto;width:66px;padding-top:2px;}
+.reasons{display:flex;flex-wrap:wrap;gap:4px;flex:1;}
+.muted{color:var(--text-placeholder);font-size:12px;font-style:italic;padding-top:2px;}
+
+/* segmented control */
+.seg{display:inline-flex;border:1px solid var(--neutral-200);border-radius:var(--rd6);overflow:hidden;}
+.seg button{font-family:inherit;font-size:12px;font-weight:500;border:none;background:var(--neutral-0);color:var(--text-tertiary);padding:7px 14px;cursor:pointer;}
+.seg button.active{background:var(--brand-600);color:#fff;}
+.seg button:not(:last-child){border-right:1px solid var(--neutral-200);}
+
+/* combo toggles */
+.combo-row{display:flex;flex-wrap:wrap;gap:var(--sp8);margin:var(--sp8) 0;}
+.toggle{display:inline-flex;align-items:center;gap:var(--sp6);border:1px solid var(--neutral-200);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer;background:var(--neutral-0);color:var(--text-secondary);}
+.toggle input{accent-color:var(--brand-600);width:14px;height:14px;cursor:pointer;}
+.toggle.on{background:var(--brand-50);border-color:var(--brand-200);color:var(--brand-600);}
+
+/* custom rule builder */
+.crule{border:1px solid var(--neutral-200);border-radius:var(--rd8);padding:var(--sp12) var(--sp16);margin-bottom:var(--sp12);background:var(--neutral-50);}
+.crule-head{display:flex;justify-content:space-between;align-items:center;gap:var(--sp8);margin-bottom:var(--sp8);}
+.crule-codes{display:flex;flex-wrap:wrap;gap:var(--sp6);align-items:center;margin-bottom:var(--sp12);min-height:26px;}
+.code-chip{display:inline-flex;align-items:center;gap:6px;background:var(--brand-50);color:var(--brand-600);border:1px solid var(--brand-200);border-radius:var(--rd4);padding:3px 8px;font-size:12px;font-weight:600;font-family:ui-monospace,monospace;}
+.code-chip button{border:none;background:none;color:var(--brand-500);cursor:pointer;font-size:15px;line-height:1;padding:0;display:flex;}
+.code-chip button:hover{color:var(--red-600);}
+.andsep{font-size:10px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;}
+.crule-foot{display:flex;justify-content:space-between;align-items:center;gap:var(--sp12);flex-wrap:wrap;}
+.crule-add{display:flex;gap:var(--sp8);align-items:center;flex-wrap:wrap;}
+.mini-select{font-family:inherit;font-size:12px;height:34px;padding:4px 8px;border:1px solid var(--neutral-200);border-radius:var(--rd4);background:var(--neutral-0);color:var(--text-primary);max-width:300px;cursor:pointer;}
+.mini-select:focus{outline:none;border-color:var(--brand-600);}
+.crule-match{font-size:12px;color:var(--text-tertiary);white-space:nowrap;}
+.crule-match b{color:var(--brand-600);font-variant-numeric:tabular-nums;}
+.seg-sm button{padding:5px 10px;font-size:11px;}
+.btn-del{background:none;border:none;color:var(--red-600);cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:4px 6px;border-radius:var(--rd4);}
+.btn-del:hover{background:var(--red-50);}
+.empty-hint{font-size:12px;color:var(--text-placeholder);font-style:italic;}
+.crule-condlabel{font-size:11px;color:var(--text-tertiary);margin-bottom:var(--sp6);}
+.score-cond{display:inline-flex;align-items:center;gap:4px;background:var(--yellow-50);color:var(--yellow-700);border:1px solid var(--yellow-100);border-radius:var(--rd4);padding:2px 6px;font-size:12px;font-weight:500;}
+.sc-name{font-weight:600;}
+.sc-op{border:1px solid var(--yellow-200);background:#fff;color:var(--yellow-700);border-radius:var(--rd4);font-size:12px;font-weight:700;cursor:pointer;padding:0 6px;height:20px;line-height:1;}
+.sc-op:hover{background:var(--yellow-100);}
+.sc-val{width:54px;height:22px;border:1px solid var(--yellow-200);border-radius:var(--rd4);padding:0 4px;font-family:ui-monospace,monospace;font-size:12px;color:var(--text-primary);background:#fff;}
+.sc-val:focus{outline:none;border-color:var(--brand-600);}
+.sc-x{border:none;background:none;color:var(--yellow-700);cursor:pointer;font-size:14px;line-height:1;padding:0;display:flex;}
+.sc-x:hover{color:var(--red-600);}
+
+/* config output */
+pre{background:var(--brand-1000);color:#dbe7f0;border-radius:var(--rd8);padding:var(--sp16);font-size:12px;line-height:1.5;
+  overflow:auto;max-height:420px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;}
+details summary{cursor:pointer;font-weight:600;font-size:16px;list-style:none;display:flex;align-items:center;gap:var(--sp8);}
+details summary::-webkit-details-marker{display:none;}
+details summary .chev{transition:transform .15s;}
+details[open] summary .chev{transform:rotate(90deg);}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:var(--sp8);margin-bottom:var(--sp12);flex-wrap:wrap;}
+.note-list{font-size:13px;color:var(--text-secondary);margin:var(--sp8) 0 0;padding-left:var(--sp16);}
+.note-list li{margin-bottom:var(--sp6);}
+.mobilerow{display:flex;align-items:center;gap:var(--sp8);padding:var(--sp12) 0;border-top:1px solid var(--neutral-100);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <span class="dot-brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3 7.5-8 9-5-1.5-8-4.5-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span>
+    <div>
+      <h1>Fraud Logic Tuner</h1>
+    </div>
+  </div>
+  <p class="sub">10 fraudulent transactions that were accepted by the current decision logic. Move the thresholds, toggle reason codes, and see live how many the logic would now catch. Every transaction below is <b>currently accepted (0 of 10 caught)</b>.</p>
+
+  <div class="alert alert-info">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <div><b>Why they slip today:</b> not one code in your reject/refer lists fires on any of these, and every score sits just under its cutoff (fraud&nbsp;0.95, phone/synthetic/email&nbsp;0.99). Address risk and Name&middot;Phone correlation aren't checked at all, and the KYC field check points at <span class="mono">.state</span> while the failing field is <span class="mono">.mobile</span>. Start from the current settings and tune.</div>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpibar">
+    <div class="kpinum">
+      <div>
+        <div><span class="big" id="kpiCaught">0</span><span class="of"> / 10</span></div>
+        <span class="lbl">caught (routed off accept)</span>
+      </div>
+    </div>
+    <div>
+      <div class="bar"><div class="seg-caught" id="segCaught" style="width:0%"></div><div class="seg-slip" id="segSlip" style="width:100%"></div></div>
+      <div class="barlegend">
+        <span><span class="sw" style="background:var(--green-500)"></span>Caught: <b id="legCaught" style="margin-left:2px">0</b></span>
+        <span><span class="sw" style="background:var(--red-400)"></span>Still accepted: <b id="legSlip" style="margin-left:2px">10</b></span>
+        <span id="legBreak" style="color:var(--text-placeholder)"></span>
+      </div>
+    </div>
+    <div class="kpiactions">
+      <button class="btn btn-accent" id="btnRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5z"/></svg>Apply recommended</button>
+      <button class="btn btn-outlined" id="btnReset">Reset to current</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- LEFT: levers -->
+    <div>
+      <div class="card">
+        <h3>Score thresholds <span class="chip chip-o-default" style="font-weight:500">flag when a score crosses the line</span></h3>
+        <div id="scoresStrips"></div>
+      </div>
+
+      <div class="card">
+        <h3>Additional rules <span class="chip chip-o-warning">not in current logic</span></h3>
+        <p style="margin-bottom:var(--sp8)">These signals are strong on this cohort but the current logic never evaluates them. Enable to include.</p>
+        <div id="newStrips"></div>
+        <div class="mobilerow">
+          <input type="checkbox" class="rule-enable" id="enMobile">
+          <div>
+            <label for="enMobile" style="font-size:14px;font-weight:600;cursor:pointer">KYC mobile validation &le; 0.01 &rarr; flag</label>
+            <div style="font-size:11px;color:var(--text-tertiary)">Current logic checks <span class="mono">kycFieldValidations.state</span>; the field actually failing here is <span class="mono">.mobile</span>. Catches <b>7 of 10</b>.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Combination rule <span class="chip chip-o-info">stacked signals</span></h3>
+        <p style="margin-bottom:var(--sp8)">These identities stay moderate on every axis. A rule requiring <b>all</b> selected risk themes catches the pattern without over-rejecting legitimate VoIP/VPN users.</p>
+        <label class="toggle" id="comboEnableWrap" style="margin-bottom:var(--sp8)"><input type="checkbox" id="enCombo"> Enable combination rule (flag if a transaction hits <b>ALL</b> selected themes)</label>
+        <div class="combo-row" id="comboThemes"></div>
+        <div style="font-size:12px;color:var(--text-tertiary)">Matches all selected themes: <b id="comboCount" style="color:var(--brand-600)">0</b> / 10</div>
+        <p style="font-size:12px;color:var(--text-placeholder);margin:var(--sp8) 0 0">Need <b>specific codes or a code+score mix</b> rather than themes? Use the <b>Custom rules</b> builder below.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div>
+      <div class="card" style="position:sticky;top:120px;">
+        <div class="rowhead"><h3 style="margin:0">Transaction outcomes</h3><span class="chip chip-o-default" id="outSummary">0 caught &middot; 10 accepted</span></div>
+        <div id="outcomes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- reason codes -->
+  <div class="card">
+    <div class="rowhead">
+      <div><h3 style="margin:0 0 2px">Reason-code block list</h3><p style="margin:0">Recurring risk (R) codes across the 10 transactions. None are on any current list. Check to add. <span style="color:var(--text-placeholder)">&times;N = how many of the 10 carry it.</span></p></div>
+      <div style="display:flex;align-items:center;gap:var(--sp8)">
+        <span style="font-size:12px;color:var(--text-tertiary)">Route matched codes to:</span>
+        <div class="seg" id="routeSeg">
+          <button data-route="refer" class="active">Refer</button>
+          <button data-route="reject">Reject</button>
+          <button data-route="review">Review</button>
+        </div>
+      </div>
+    </div>
+    <div class="themes" id="themes"></div>
+  </div>
+
+  <!-- custom AND-rules -->
+  <div class="card" id="customCard">
+    <div class="rowhead">
+      <div>
+        <h3 style="margin:0 0 2px">Custom rules <span class="chip chip-o-info">score AND code &rarr; action</span></h3>
+        <p style="margin:0">Combine reason codes <b>and</b> score thresholds that must all be true together (e.g. <span class="mono">Sigma fraud &ge; 0.85</span> AND <span class="mono">R617</span> &rarr; reject), then choose the action. Multiple rules act as <b>OR</b> &mdash; any one firing catches the transaction.</p>
+      </div>
+      <button class="btn btn-contained" id="btnAddRule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add rule</button>
+    </div>
+    <div id="customRules"></div>
+    <p class="empty-hint" id="customEmpty">No custom rules yet. Click &ldquo;Add rule&rdquo;, then add codes and/or score conditions that must all hold &mdash; e.g. <span class="mono">Sigma fraud &ge; 0.85</span> AND <span class="mono">R617</span> &rarr; reject.</p>
+  </div>
+
+  <!-- generated config -->
+  <div class="card">
+    <details open>
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>Resulting decision logic <span class="chip chip-o-info" style="font-weight:500">updates live</span></summary>
+      <div class="rowhead" style="margin-top:var(--sp16)">
+        <p style="margin:0">Drop-in <span class="mono">decision_logic</span> reflecting the current settings above.</p>
+        <button class="btn btn-outlined" id="btnCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="copyLbl">Copy</span></button>
+      </div>
+      <pre id="config"></pre>
+      <div class="alert alert-warning" style="margin-top:var(--sp16);margin-bottom:0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <div>Input field names for the new rules (<span class="mono">addressRiskScore</span>, <span class="mono">namePhoneCorrelation</span>, <span class="mono">kycFieldValidations.mobile</span>) are best-guesses &mdash; confirm them against your schema before deploying. Routing weak single signals to <b>Refer/Review</b> (manual queue) rather than <b>Reject</b> avoids false positives.</div>
+      </div>
+    </details>
+  </div>
+
+  <!-- notes -->
+  <div class="card" style="margin-bottom:var(--sp40)">
+    <h3>How to read this</h3>
+    <ul class="note-list">
+      <li><b>Score strips</b> plot all 10 transactions by value. The dashed <span style="color:var(--neutral-500)">grey</span> line is your current cutoff; the solid <span style="color:var(--brand-600)">blue</span> line is the one you're setting. Dots that turn red are flagged. Notice how tightly they cluster just below the current cutoffs.</li>
+      <li><b>Recommended</b> lowers fraud/phone/synthetic to ~0.90, turns on the three unused checks, adds the codes appearing in 3+ transactions plus R299 (synthetic-fabrication flag), and enables the phone+IP+SSN combination. It catches 9 of 10.</li>
+      <li><b>The last holdout</b> (<span class="mono">2da3d93d</span>) is low on every score and its risk codes (R224, R559, R660) sit below the 3&times; cut &mdash; add <span class="mono">R224</span> (&ldquo;4+ National IDs inquired against the identity&rdquo;) to catch it. A good reminder that pure threshold tuning has a floor; the stacked-signal codes matter.</li>
+      <li><b>Custom rules</b> combine reason codes and score thresholds that must all be true together (AND) &mdash; e.g. Sigma&nbsp;fraud&nbsp;&ge;&nbsp;0.85 AND R617 &rarr; reject. Add a score condition, tap its &ge;/&le; to flip direction, and type the cutoff; add two conditions on the same score for a band. Each rule shows how many of the 10 it matches, rules OR together, and they&rsquo;re written into the JSON as <span class="mono">"validator":"all"</span> blocks ordered strongest-action-first.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+const DATA = {"transactions":[{"id":"94006df5","scores":{"fraud":0.857,"synthetic":0.505,"phone":0.951,"email":0.637,"address":0.944,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I208","I212","I416","I419","I423","I424","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I576","I616","I625","I632","I636","I704","I707","I708","I709","I710","I711","I718","I719","I721","I919","R610","R615","R617","R663","R669"]},{"id":"4584eda4","scores":{"fraud":0.426,"synthetic":0.242,"phone":0.116,"email":0.316,"address":0.812,"namePhone":0.99,"kycMobile":0.99},"codes":["I196","I204","I207","I209","I211","I212","I416","I419","I423","I424","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I570","I576","I602","I609","I610","I611","I614","I618","I620","I621","I622","I623","I624","I625","I627","I630","I632","I636","I637","I641","I705","I707","I708","I709","I710","I711","I718","I719","I720","I721","I919","R726"]},{"id":"2da3d93d","scores":{"fraud":0.542,"synthetic":0.409,"phone":0.603,"email":0.565,"address":0.871,"namePhone":0.98,"kycMobile":0.99},"codes":["I196","I204","I208","I211","I212","I416","I419","I423","I424","I429","I431","I520","I551","I555","I557","I558","I566","I568","I569","I570","I576","I602","I608","I610","I611","I614","I618","I620","I621","I622","I623","I624","I626","I627","I630","I632","I636","I704","I707","I708","I709","I710","I711","I718","I719","I720","I919","R224","R559","R616","R660"]},{"id":"ef3f432c","scores":{"fraud":0.921,"synthetic":0.701,"phone":0.895,"email":0.851,"address":0.863,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I206","I212","I416","I419","I423","I424","I429","I431","I520","I555","I566","I568","I569","I570","I576","I616","I620","I625","I631","I632","I636","I704","I707","I708","I709","I710","I711","I715","I718","I719","I720","I910","I919","R414","R561","R566","R582","R615","R617","R725","R726"]},{"id":"88043e87","scores":{"fraud":0.861,"synthetic":0.516,"phone":0.913,"email":0.703,"address":0.891,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I208","I211","I212","I416","I420","I423","I424","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I569","I570","I576","I616","I625","I633","I636","I705","I707","I708","I709","I710","I711","I715","I718","I719","I720","I721","I910","I919","R207","R223","R414","R615","R617","R619","R622","R642","R646","R655","R657","R659","R662","R725","R726"]},{"id":"cb7e428d","scores":{"fraud":0.837,"synthetic":0.179,"phone":0.908,"email":0.579,"address":0.949,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I207","I211","I212","I416","I419","I423","I424","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I569","I570","I576","I616","I625","I632","I636","I704","I707","I708","I709","I710","I711","I715","I718","I719","I721","I910","I919","R207","R223","R414","R615","R617","R622","R655","R657","R662","R725","R726"]},{"id":"b030cece","scores":{"fraud":0.537,"synthetic":0.926,"phone":0.739,"email":0.857,"address":0.933,"namePhone":0.86,"kycMobile":0.99},"codes":["I196","I206","I416","I419","I423","I424","I429","I431","I520","I550","I555","I566","I576","I602","I609","I610","I611","I618","I620","I621","I622","I623","I624","I626","I632","I636","I641","I704","I707","I708","I709","I710","I711","I718","I719","I912","I919","R209","R217","R220","R230","R299","R605","R606","R659","R920"]},{"id":"63ae2b40","scores":{"fraud":0.918,"synthetic":0.112,"phone":0.899,"email":0.492,"address":0.874,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I208","I211","I212","I416","I419","I423","I425","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I570","I576","I616","I620","I625","I631","I632","I636","I705","I707","I708","I709","I710","I711","I715","I718","I719","I720","I721","I910","I919","R223","R615","R617","R655","R657","R662","R725","R726"]},{"id":"f7e29abb","scores":{"fraud":0.806,"synthetic":0.219,"phone":0.97,"email":0.642,"address":0.896,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I205","I211","I212","I401","I416","I419","I423","I425","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I576","I616","I625","I632","I636","I705","I707","I708","I709","I710","I711","I718","I719","I720","I721","I919","R207","R223","R610","R615","R617","R620","R655","R657","R659","R662","R663"]},{"id":"d8871528","scores":{"fraud":0.923,"synthetic":0.525,"phone":0.955,"email":0.77,"address":0.896,"namePhone":0.49,"kycMobile":0.01},"codes":["I196","I204","I208","I211","I212","I416","I420","I423","I424","I429","I431","I520","I553","I554","I555","I556","I557","I558","I559","I566","I568","I570","I576","I616","I625","I633","I636","I704","I707","I708","I709","I710","I711","I718","I719","I720","I721","I919","R223","R414","R610","R615","R617","R619","R622","R642","R646","R655","R657","R662","R663"]}],"themes":{"Phone \u2014 new / VoIP / prepaid":[{"code":"R617","count":7,"blocked":false,"def":"Phone number is not associated with a major carrier"},{"code":"R615","count":7,"blocked":false,"def":"Phone number is non-fixed or over-the-top VoIP"},{"code":"R662","count":5,"blocked":false,"def":"The phone number was first seen less than sixty days ago within Socure network"},{"code":"R655","count":5,"blocked":false,"def":"Phone number was first seen less than 50 days ago as per Socure consortium network"},{"code":"R657","count":5,"blocked":false,"def":"Input Surname has not been used with the phone number in the last 2 years based on the Socure network"},{"code":"R622","count":3,"blocked":false,"def":"Phone number has been in service for less than 30 days"},{"code":"R616","count":1,"blocked":false,"def":"Phone number is prepaid"},{"code":"R605","count":1,"blocked":false,"def":"Phone number has not been actively used for more than 90 days"},{"code":"R606","count":1,"blocked":false,"def":"There has been minimal activity associated with the phone number"},{"code":"R620","count":1,"blocked":false,"def":"Phonerisk score represents high risk"}],"IP \u2014 proxy / VPN / geo-mismatch":[{"code":"R663","count":3,"blocked":false,"def":"IP address geolocation places user more than 300 miles from address"},{"code":"R610","count":3,"blocked":false,"def":"IP address geolocation places user more than 100 miles from address"},{"code":"R619","count":2,"blocked":false,"def":"IP address is a known proxy"},{"code":"R642","count":2,"blocked":false,"def":"IP address is associated with a cloud hosting provider and is likely a proxy. Users are not usually located in a hosting facility"},{"code":"R646","count":2,"blocked":false,"def":"IP proxy is VPN-based"},{"code":"R669","count":1,"blocked":false,"def":"PII operates > 1,000 miles from usual location"}],"SSN / synthetic identity":[{"code":"R223","count":5,"blocked":false,"def":"Input National ID did not match any of the National IDs associated with the input phone number in the last two years"},{"code":"R207","count":3,"blocked":false,"def":"Input National ID is associated with multiple DOBs"},{"code":"R299","count":1,"blocked":false,"def":"Identity resembles a fabricated Synthetic identity"},{"code":"R217","count":1,"blocked":false,"def":"SSN was randomly-issued by the SSA"},{"code":"R224","count":1,"blocked":false,"def":"4 or more different National IDs have been found to be inquired against the input phone"},{"code":"R230","count":1,"blocked":false,"def":"National ID was first seen in credit header records within the last 1 year"},{"code":"R220","count":1,"blocked":false,"def":"Issue date for the provided SSN could not be resolved"},{"code":"R209","count":1,"blocked":false,"def":"No former addresses associated with the National ID"}],"Address churn / history":[{"code":"R726","count":5,"blocked":false,"def":"Input Address is older than 5 years and a more recent address found for the matched identity"},{"code":"R725","count":4,"blocked":false,"def":"Two or more recent addresses found for matched identity"},{"code":"R660","count":1,"blocked":false,"def":"Two or more addresses are marked as current in the phone public records"},{"code":"R920","count":1,"blocked":false,"def":"Identity has an unusual gap in address history"}],"Email \u2014 new / unresolvable":[{"code":"R559","count":1,"blocked":false,"def":"Email address cannot be resolved to the individual"},{"code":"R566","count":1,"blocked":false,"def":"Email address has not been seen before"},{"code":"R561","count":1,"blocked":false,"def":"Email address is less than 180 days old"},{"code":"R582","count":1,"blocked":false,"def":"Email is first seen under 30 days"}],"Device / velocity":[{"code":"R414","count":4,"blocked":false,"def":"Device operating system is running an uncommon/old version"},{"code":"R659","count":3,"blocked":false,"def":"Phone number and Email combination has been seen more than two times in the last 60 days as per Socure Consortium network"}]},"current":{"reject":{"codes":["I903","I904","I906","R704","R901","R907","R909","R911","R913","R932","R947","R703","R707","R916","R964","R972"],"fraudGte":0.95},"refer":{"codes":["I909","R922","R933","R940","R954","R110","R111","R113","R708","I911"],"fraudGte":0.95,"syntheticGte":0.99,"emailGte":0.99,"phoneGte":0.99,"stateLte":0.01},"review":{"codes":["R186"]}},"comboThemes":{"phone":["R617","R615","R662","R655","R657","R622","R616","R605","R606","R620"],"ip":["R663","R610","R619","R642","R646","R669"],"ssn":["R299","R223","R207","R217","R224","R230","R220","R209"],"address":["R726","R725","R660","R920"]},"defs":{"I196":"Entity did not match any selected watchlists","I204":"National ID is first seen in credit header records more than 10 years ago","I205":"National ID is found to be inquired once every 2 to 3 months","I206":"National ID is found to be inquired once every 3 to 6 months","I207":"National ID is found to be inquired once every 6 to 12 months","I208":"National ID is found to be inquired less than once a year","I209":"Input full name and dob combination found in property records","I211":"Input full name and dob matches a driver's license record","I212":"Input National ID is associated with multiple addresses","I401":"Device token previously encountered","I416":"Session IP originates from within the United States","I419":"Session connected using a residential IP address","I420":"Session connected using a commercial IP address","I423":"Device is a physical device","I424":"The device type is a desktop or laptop computer","I425":"The device type is mobile, tablet or wearable","I429":"The IP address associated with the request comes from US or a US territory","I431":"The timezone set on the device indicates that the device is in the US","I520":"Emailrisk score represents low risk","I550":"Email address is more than 180 days and less than 1 year old","I551":"Email address is more than 1 year and less than 2 years old","I553":"Email address is more than 2 years old","I554":"High-confidence match between the email and first name","I555":"Email address domain is more than 180 days old","I556":"Email address can be resolved to the individual","I557":"Email is correlated with the first name","I558":"Email is correlated with the last name","I559":"High-confidence match between the email and last name","I566":"Email address provider is found in Public Web Source","I568":"Email handle contains a name","I569":"Email handle contains input first name","I570":"Email handle contains input surname","I576":"The email handle aligns to the pattern of valid email addresses","I602":"Phone number is a mobile line","I608":"Phone number is commercial or dual-purpose","I609":"Phone number is consumer or residential","I610":"Phone number is correlated with the address","I611":"Phone number is associated with a major carrier","I614":"Phone number has been in service more than 365 days","I616":"Phone number is associated with a Mobile Virtual Network Operator","I618":"Phone number can be resolved to the individual","I620":"Phonerisk score represents low risk","I621":"Phone is correlated with the first name","I622":"Phone is correlated with the last name","I623":"High-confidence match between the phone and first name","I624":"High-confidence match between the phone and last name","I625":"Phone number has never been ported","I626":"Phone number was ported at least 60 days ago","I627":"Phone and National ID are linked","I630":"Phone subscriber has been correlated with the input phone number for more than 365 days","I631":"IP address is provided by a mobile carrier","I632":"IP Connection is consumer","I633":"IP Connection is business","I636":"IP address originates from the US or US territories","I637":"Email address is associated with the input phone number","I641":"Presented identity shows high overall correlation in Socure's network","I704":"Address is multi-unit or high rise","I705":"Address is single unit","I707":"Address is residential","I708":"Address can be resolved to the individual","I709":"Address is correlated with the first name","I710":"Address is correlated with the last name","I711":"Address is confirmed as deliverable","I715":"Address is correlated with a past address","I718":"High-confidence match between the address and first name","I719":"High-confidence match between the address and last name","I720":"Addressrisk score represents low risk","I721":"Email address is correlated with the input physical address","I910":"Address is correlated with a past address","I912":"SSN was randomly-issued by the SSA","I919":"Full name, address, and SSN/ITIN can be resolved to the individual","R207":"Input National ID is associated with multiple DOBs","R209":"No former addresses associated with the National ID","R217":"SSN was randomly-issued by the SSA","R220":"Issue date for the provided SSN could not be resolved","R223":"Input National ID did not match any of the National IDs associated with the input phone number in the last two years","R224":"4 or more different National IDs have been found to be inquired against the input phone","R230":"National ID was first seen in credit header records within the last 1 year","R299":"Identity resembles a fabricated Synthetic identity","R414":"Device operating system is running an uncommon/old version","R559":"Email address cannot be resolved to the individual","R561":"Email address is less than 180 days old","R566":"Email address has not been seen before","R582":"Email is first seen under 30 days","R605":"Phone number has not been actively used for more than 90 days","R606":"There has been minimal activity associated with the phone number","R610":"IP address geolocation places user more than 100 miles from address","R615":"Phone number is non-fixed or over-the-top VoIP","R616":"Phone number is prepaid","R617":"Phone number is not associated with a major carrier","R619":"IP address is a known proxy","R620":"Phonerisk score represents high risk","R622":"Phone number has been in service for less than 30 days","R642":"IP address is associated with a cloud hosting provider and is likely a proxy. Users are not usually located in a hosting facility","R646":"IP proxy is VPN-based","R655":"Phone number was first seen less than 50 days ago as per Socure consortium network","R657":"Input Surname has not been used with the phone number in the last 2 years based on the Socure network","R659":"Phone number and Email combination has been seen more than two times in the last 60 days as per Socure Consortium network","R660":"Two or more addresses are marked as current in the phone public records","R662":"The phone number was first seen less than sixty days ago within Socure network","R663":"IP address geolocation places user more than 300 miles from address","R669":"PII operates > 1,000 miles from usual location","R725":"Two or more recent addresses found for matched identity","R726":"Input Address is older than 5 years and a more recent address found for the matched identity","R920":"Identity has an unusual gap in address history"}};
+const TX = DATA.transactions;
+
+// ---- custom AND-rules ----
+let customRules=[]; let ruleSeq=0;
+function newRule(){return {id:'r'+(++ruleSeq),codes:[],scores:[],action:'reject'};}
+const SCORE_META={
+  fraud:{label:'Sigma fraud',def:'gte'}, synthetic:{label:'Synthetic',def:'gte'},
+  phone:{label:'Phone risk',def:'gte'}, email:{label:'Email risk',def:'gte'},
+  address:{label:'Address risk',def:'gte'}, namePhone:{label:'Name·Phone corr.',def:'lte'},
+  kycMobile:{label:'KYC mobile valid.',def:'lte'}
+};
+const SCORE_INPUT={
+  fraud:{input:'fraudScores',array:true}, synthetic:{input:'syntheticScores',array:true},
+  phone:{input:'phoneRiskScore',array:false}, email:{input:'emailRiskScore',array:false},
+  address:{input:'addressRiskScore',array:false}, namePhone:{input:'namePhoneCorrelation',array:false},
+  kycMobile:{input:'kycFieldValidations.mobile',array:false}
+};
+function defaultScoreVal(key,op){ if(key==='kycMobile') return 0.01; return op==='lte'?0.50:0.90; }
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+const CODE_COUNTS={};
+TX.forEach(t=>t.codes.forEach(c=>CODE_COUNTS[c]=(CODE_COUNTS[c]||0)+1));
+const ALL_CODES=Object.keys(CODE_COUNTS).sort((a,b)=>{
+  const ra=a[0]==='R',rb=b[0]==='R';
+  if(ra!==rb) return ra?-1:1;
+  if(CODE_COUNTS[b]!==CODE_COUNTS[a]) return CODE_COUNTS[b]-CODE_COUNTS[a];
+  return a.localeCompare(b);
+}).map(c=>({code:c,count:CODE_COUNTS[c],type:c[0],def:(DATA.defs&&DATA.defs[c])||''}));
+const actionChip={reject:'chip-filled-error',refer:'chip-filled-warning',review:'chip-o-info'};
+
+function optionsFor(rule){
+  const inRule=new Set(rule.codes);
+  const R=ALL_CODES.filter(x=>x.type==='R'&&!inRule.has(x.code));
+  const I=ALL_CODES.filter(x=>x.type==='I'&&!inRule.has(x.code));
+  const opt=x=>`<option value="${x.code}">${x.code} &middot; &times;${x.count}${x.def?' &middot; '+esc(x.def.slice(0,46)):''}</option>`;
+  return `<option value="">+ add code&hellip;</option>`+
+    (R.length?`<optgroup label="Risk (R) codes">${R.map(opt).join('')}</optgroup>`:'')+
+    (I.length?`<optgroup label="Informational (I) codes">${I.map(opt).join('')}</optgroup>`:'');
+}
+function ruleMatches(rule,t){
+  if(rule.codes.length===0 && rule.scores.length===0) return false;
+  const codesOk=rule.codes.every(c=>t.codes.includes(c));
+  const scoresOk=rule.scores.every(sc=>{const v=t.scores[sc.key]; return sc.op==='gte'? v>=sc.value : v<=sc.value;});
+  return codesOk && scoresOk;
+}
+function codeCondHtml(c,rid){
+  return `<span class="code-chip" title="${esc((DATA.defs&&DATA.defs[c])||'')}">${c}<button data-rm="${c}" data-rule="${rid}" aria-label="remove ${c}">&times;</button></span>`;
+}
+function scoreCondHtml(sc,rid,i){
+  const sym=sc.op==='gte'?'&ge;':'&le;';
+  return `<span class="score-cond">
+    <span class="sc-name">${SCORE_META[sc.key].label}</span>
+    <button class="sc-op" data-scoreop="${rid}:${i}" title="toggle ≥ / ≤">${sym}</button>
+    <input type="number" class="sc-val" data-scoreval="${rid}:${i}" value="${sc.value}" step="0.01" min="0" max="1">
+    <button class="sc-x" data-rmscore="${rid}:${i}" aria-label="remove condition">&times;</button>
+  </span>`;
+}
+function renderCustomRules(){
+  const box=document.getElementById('customRules');
+  document.getElementById('customEmpty').style.display=customRules.length?'none':'block';
+  const scoreOpts=Object.keys(SCORE_META).map(k=>`<option value="${k}">${SCORE_META[k].label}</option>`).join('');
+  box.innerHTML=customRules.map((r,idx)=>{
+    const items=[];
+    r.codes.forEach(c=>items.push(codeCondHtml(c,r.id)));
+    r.scores.forEach((sc,i)=>items.push(scoreCondHtml(sc,r.id,i)));
+    const conds = items.length
+      ? items.map((h,i)=>`${i>0?'<span class="andsep">AND</span>':''}${h}`).join('')
+      : '<span class="empty-hint">add a code and/or score condition below &mdash; all must be true together</span>';
+    const actBtns=['reject','refer','review'].map(a=>`<button data-act="${a}" data-rule="${r.id}" class="${r.action===a?'active':''}">${a.charAt(0).toUpperCase()+a.slice(1)}</button>`).join('');
+    return `<div class="crule">
+      <div class="crule-head">
+        <span style="font-weight:600;font-size:13px">Rule ${idx+1} <span class="chip ${actionChip[r.action]}" style="margin-left:4px">&rarr; ${r.action}</span></span>
+        <button class="btn-del" data-delrule="${r.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete</button>
+      </div>
+      <div class="crule-condlabel">Flag when <b>ALL</b> of these are true:</div>
+      <div class="crule-codes">${conds}</div>
+      <div class="crule-foot">
+        <div class="crule-add">
+          <select class="mini-select" data-addrule="${r.id}">${optionsFor(r)}</select>
+          <select class="mini-select" data-addscore="${r.id}"><option value="">+ add score condition&hellip;</option>${scoreOpts}</select>
+          <span style="font-size:11px;color:var(--text-tertiary)">action:</span>
+          <div class="seg seg-sm" data-actseg="${r.id}">${actBtns}</div>
+        </div>
+        <div class="crule-match">matches <b id="match-${r.id}">0</b> / 10</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const SCORES = [
+ {key:'fraud',    label:'Sigma fraud', enforced:0.95, dir:'gte', always:true,  card:'scoresStrips'},
+ {key:'synthetic',label:'Synthetic',   enforced:0.99, dir:'gte', always:true,  card:'scoresStrips'},
+ {key:'phone',    label:'Phone risk',  enforced:0.99, dir:'gte', always:true,  card:'scoresStrips'},
+ {key:'email',    label:'Email risk',  enforced:0.99, dir:'gte', always:true,  card:'scoresStrips'},
+ {key:'address',  label:'Address risk',enforced:null, dir:'gte', always:false, card:'newStrips'},
+ {key:'namePhone',label:'Name·Phone corr.',enforced:null,dir:'lte',always:false,card:'newStrips'},
+];
+const COMBO_LABELS={phone:'New / VoIP phone',ip:'Proxy / VPN IP',ssn:'SSN / synthetic',address:'Address churn'};
+const RECOMMENDED={
+  th:{fraud:0.90,synthetic:0.90,phone:0.90,email:0.85,address:0.90,namePhone:0.50},
+  on:{address:true,namePhone:true,mobile:true,combo:true},
+  combo:{phone:true,ip:true,ssn:true,address:false},
+  codes:["R617","R615","R662","R655","R657","R622","R663","R610","R223","R207","R299","R726","R725","R414","R659"],
+  route:'refer'
+};
+const CURRENT={
+  th:{fraud:0.95,synthetic:0.99,phone:0.99,email:0.99,address:0.90,namePhone:0.50},
+  on:{address:false,namePhone:false,mobile:false,combo:false},
+  combo:{phone:true,ip:true,ssn:true,address:false},
+  codes:[], route:'refer'
+};
+
+// ---- build strips ----
+function buildStrip(s){
+  const el=document.createElement('div');
+  el.className='metric'; el.id='metric-'+s.key;
+  const sym = s.dir==='gte'?'&ge;':'&le;';
+  const enforcedHtml = s.enforced!=null
+     ? `<span class="metric-enforced">current cutoff ${s.enforced}</span>`
+     : `<span class="chip chip-o-warning">no current check</span>`;
+  const enableHtml = s.always ? '' : `<input type="checkbox" class="rule-enable" data-en="${s.key}">`;
+  el.innerHTML=`
+    <div class="metric-head">
+      ${enableHtml}
+      <span class="metric-name">${s.label}</span>
+      <span class="metric-th">flag if ${sym} <b id="thval-${s.key}">0.00</b></span>
+      ${enforcedHtml}
+    </div>
+    <div class="track" id="track-${s.key}">
+      ${s.enforced!=null?`<div class="enforced-line" style="left:${s.enforced*100}%"></div>`:''}
+      <div class="th-line" id="line-${s.key}"></div>
+    </div>
+    <input type="range" class="slider" data-th="${s.key}" min="0" max="1" step="0.005">
+    <div class="axis"><span>0</span><span>0.5</span><span>1.0</span></div>`;
+  document.getElementById(s.card).appendChild(el);
+  const track=el.querySelector('.track');
+  TX.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'; d.dataset.tx=t.id;
+    d.style.left=(t.scores[s.key]*100)+'%';
+    d.style.top=(50+((i%5)-2)*9)+'%';
+    d.title=`${t.id}: ${t.scores[s.key]}`;
+    track.appendChild(d);
+  });
+}
+SCORES.forEach(buildStrip);
+
+// ---- build combo toggles ----
+const comboWrap=document.getElementById('comboThemes');
+Object.keys(COMBO_LABELS).forEach(k=>{
+  const l=document.createElement('label');
+  l.className='toggle'; l.dataset.combo=k;
+  l.innerHTML=`<input type="checkbox" data-combo="${k}"> ${COMBO_LABELS[k]}`;
+  comboWrap.appendChild(l);
+});
+
+// ---- build reason code themes ----
+const themesWrap=document.getElementById('themes');
+Object.entries(DATA.themes).forEach(([name,rows])=>{
+  const box=document.createElement('div'); box.className='theme';
+  const hits=new Set(); rows.forEach(r=>{TX.forEach(t=>{if(t.codes.includes(r.code))hits.add(t.id);});});
+  let html=`<h4><span>${name}</span><span class="hits">${hits.size} txns</span></h4>`;
+  rows.forEach(r=>{
+    html+=`<label class="codeitem">
+      <input type="checkbox" data-code="${r.code}">
+      <span style="flex:1">
+        <span class="cc">${r.code}</span> <span class="cn">&times;${r.count}</span>
+        <div class="cd">${r.def}</div>
+      </span></label>`;
+  });
+  box.innerHTML=html; themesWrap.appendChild(box);
+});
+
+// ---- read config from DOM ----
+function readCfg(){
+  const cfg={th:{},on:{},combo:{},codes:new Set(),route:'refer'};
+  document.querySelectorAll('[data-th]').forEach(s=>cfg.th[s.dataset.th]=parseFloat(s.value));
+  document.querySelectorAll('[data-en]').forEach(c=>cfg.on[c.dataset.en]=c.checked);
+  cfg.on.mobile=document.getElementById('enMobile').checked;
+  cfg.on.combo=document.getElementById('enCombo').checked;
+  document.querySelectorAll('[data-combo]').forEach(c=>cfg.combo[c.dataset.combo]=c.checked);
+  document.querySelectorAll('[data-code]:checked').forEach(c=>cfg.codes.add(c.dataset.code));
+  const rb=document.querySelector('#routeSeg button.active'); cfg.route=rb?rb.dataset.route:'refer';
+  return cfg;
+}
+
+// ---- evaluate one tx ----
+function evalTx(t,cfg){
+  const reasons=[];
+  for(const s of SCORES){
+    const enabled = s.always || cfg.on[s.key];
+    if(!enabled) continue;
+    const v=t.scores[s.key], th=cfg.th[s.key];
+    const hit = s.dir==='gte' ? v>=th : v<=th;
+    if(hit) reasons.push({t:'score',txt:`${s.label} ${s.dir==='gte'?'≥':'≤'} ${th.toFixed(2)}`});
+  }
+  if(cfg.on.mobile && t.scores.kycMobile<=0.01) reasons.push({t:'mobile',txt:'KYC mobile ≤ 0.01'});
+  const matched=t.codes.filter(c=>cfg.codes.has(c));
+  matched.forEach(c=>reasons.push({t:'code',txt:c}));
+  if(cfg.on.combo){
+    const themes=Object.keys(cfg.combo).filter(k=>cfg.combo[k]);
+    if(themes.length){
+      const all=themes.every(th=>DATA.comboThemes[th].some(c=>t.codes.includes(c)));
+      if(all) reasons.push({t:'combo',txt:'Combination'});
+    }
+  }
+  customRules.forEach(r=>{
+    if(ruleMatches(r,t)){
+      const parts=r.codes.slice();
+      r.scores.forEach(sc=>parts.push(`${SCORE_META[sc.key].label} ${sc.op==='gte'?'≥':'≤'} ${sc.value}`));
+      reasons.push({t:'custom',action:r.action,txt:parts.join(' + ')+' → '+r.action});
+    }
+  });
+  return reasons;
+}
+
+const chipClass={score:'chip-o-warning',code:'chip-o-error',mobile:'chip-o-info',combo:'chip-filled-warning'};
+
+// ---- main render ----
+function render(){
+  const cfg=readCfg();
+  // strips visual
+  for(const s of SCORES){
+    const th=cfg.th[s.key];
+    document.getElementById('thval-'+s.key).innerHTML=th.toFixed(2);
+    document.getElementById('line-'+s.key).style.left=(th*100)+'%';
+    const enabled = s.always || cfg.on[s.key];
+    const metric=document.getElementById('metric-'+s.key);
+    metric.classList.toggle('disabled',!enabled);
+    metric.querySelectorAll('.dot').forEach(d=>{
+      const tx=TX.find(x=>x.id===d.dataset.tx);
+      const v=tx.scores[s.key];
+      const hit = enabled && (s.dir==='gte'? v>=th : v<=th);
+      d.classList.toggle('hit',hit);
+    });
+  }
+  // combo toggles styling + count
+  document.querySelectorAll('[data-combo]').forEach(c=>c.closest('.toggle').classList.toggle('on',c.checked));
+  document.getElementById('comboEnableWrap').classList.toggle('on',cfg.on.combo);
+  const selThemes=Object.keys(cfg.combo).filter(k=>cfg.combo[k]);
+  let comboMatch=0;
+  TX.forEach(t=>{ if(selThemes.length && selThemes.every(th=>DATA.comboThemes[th].some(c=>t.codes.includes(c)))) comboMatch++; });
+  document.getElementById('comboCount').textContent=comboMatch;
+
+  // outcomes + tally
+  const box=document.getElementById('outcomes'); box.innerHTML='';
+  let caught=0; const by={score:0,code:0,mobile:0,combo:0,custom:0};
+  TX.forEach(t=>{
+    const rs=evalTx(t,cfg);
+    const isCaught=rs.length>0; if(isCaught)caught++;
+    const kinds=new Set(rs.map(r=>r.t));
+    ['score','code','mobile','combo','custom'].forEach(k=>{if(kinds.has(k))by[k]++;});
+    const row=document.createElement('div');
+    row.className='outcome '+(isCaught?'caught':'slip');
+    let chips=`<span class="oid">${t.id}</span>`;
+    if(isCaught){
+      chips+='<div class="reasons"><span class="chip chip-filled-success">CAUGHT</span>';
+      rs.forEach(r=>{const cls=r.t==='custom'?actionChip[r.action]:chipClass[r.t]; chips+=`<span class="chip ${cls}">${r.txt}</span>`;});
+      chips+='</div>';
+    }else{
+      chips+='<div class="reasons"><span class="chip chip-filled-error">SLIPPING</span><span class="muted">no active rule matches</span></div>';
+    }
+    row.innerHTML=chips; box.appendChild(row);
+  });
+
+  // KPI
+  const slip=10-caught;
+  document.getElementById('kpiCaught').textContent=caught;
+  document.getElementById('kpiCaught').style.color = caught===0?'var(--red-700)':'var(--green-700)';
+  document.getElementById('segCaught').style.width=(caught*10)+'%';
+  document.getElementById('segSlip').style.width=(slip*10)+'%';
+  document.getElementById('legCaught').textContent=caught;
+  document.getElementById('legSlip').textContent=slip;
+  document.getElementById('outSummary').textContent=`${caught} caught · ${slip} accepted`;
+  const parts=[]; if(by.score)parts.push(`${by.score} by score`); if(by.code)parts.push(`${by.code} by code`);
+  if(by.mobile)parts.push(`${by.mobile} by mobile`); if(by.combo)parts.push(`${by.combo} by combo`);
+  if(by.custom)parts.push(`${by.custom} by custom rule`);
+  document.getElementById('legBreak').textContent=parts.length?('· '+parts.join(', ')):'';
+
+  // custom rule match counts
+  customRules.forEach(r=>{
+    const el=document.getElementById('match-'+r.id); if(!el) return;
+    let m=0; TX.forEach(t=>{ if(ruleMatches(r,t)) m++; }); el.textContent=m;
+  });
+
+  buildConfig(cfg);
+}
+
+// ---- generate JSON config ----
+function anyBlock(codesArr,extra){
+  const crit=[{validator:'contains_any',input:'reasonCodes',value:codesArr.concat(extra)}];
+  return crit;
+}
+function buildConfig(cfg){
+  const cur=DATA.current;
+  const chosen=[...cfg.codes];
+  const rejectCodes = cur.reject.codes.concat(cfg.route==='reject'?chosen:[]);
+  const referCodes  = cur.refer.codes.concat(cfg.route==='refer'?chosen:[]);
+  const reviewCodes = cur.review.codes.concat(cfg.route==='review'?chosen:[]);
+
+  const blocks=[];
+  // reject
+  blocks.push({decision:'reject',tag:['kyc','address risk score','score'],criteria:[{validator:'any',criteria:[
+    {validator:'contains_any',input:'reasonCodes',value:rejectCodes},
+    {validator:'any_greater_than_or_equal_to',input:'fraudScores',value:cfg.th.fraud}
+  ]}]});
+  // refer
+  const referCrit=[
+    {validator:'contains_any',input:'reasonCodes',value:referCodes},
+    {validator:'any_greater_than_or_equal_to',input:'syntheticScores',value:cfg.th.synthetic},
+    {validator:'>=',input:'emailRiskScore',value:cfg.th.email},
+    {validator:'>=',input:'phoneRiskScore',value:cfg.th.phone}
+  ];
+  if(cfg.on.address)   referCrit.push({validator:'>=',input:'addressRiskScore',value:cfg.th.address});
+  if(cfg.on.namePhone) referCrit.push({validator:'<=',input:'namePhoneCorrelation',value:cfg.th.namePhone});
+  if(cfg.on.mobile)    referCrit.push({validator:'<=',input:'kycFieldValidations.mobile',value:0.01});
+  blocks.push({decision:'refer',tag:['kyc','alert list','address risk score','score'],criteria:[{validator:'any',criteria:referCrit}]});
+  // theme combination
+  if(cfg.on.combo){
+    const selThemes=Object.keys(cfg.combo).filter(k=>cfg.combo[k]);
+    if(selThemes.length){
+      blocks.push({decision:cfg.route,tag:['combination'],criteria:[{validator:'all',
+        criteria:selThemes.map(t=>({validator:'contains_any',input:'reasonCodes',value:DATA.comboThemes[t]}))}]});
+    }
+  }
+  // custom rules (codes AND score thresholds -> action)
+  customRules.forEach(r=>{
+    if(!r.codes.length && !r.scores.length) return;
+    const crit=r.codes.map(c=>({validator:'contains_any',input:'reasonCodes',value:[c]}));
+    r.scores.forEach(sc=>{const m=SCORE_INPUT[sc.key];
+      if(sc.op==='gte') crit.push({validator:m.array?'any_greater_than_or_equal_to':'>=',input:m.input,value:sc.value});
+      else              crit.push({validator:m.array?'any_less_than_or_equal_to':'<=',input:m.input,value:sc.value});
+    });
+    blocks.push({decision:r.action,tag:['custom rule'],criteria:[{validator:'all',criteria:crit}]});
+  });
+  // review
+  blocks.push({decision:'review',tag:['watchlist_3_0'],criteria:[{validator:'any',criteria:[
+    {validator:'contains_any',input:'reasonCodes',value:reviewCodes}
+  ]}]});
+
+  // order by severity so the engine hits the strongest action first
+  const order={reject:0,refer:1,review:2};
+  blocks.sort((a,b)=>order[a.decision]-order[b.decision]);
+
+  const obj={default_decision:'accept',decision_logic:blocks};
+  document.getElementById('config').textContent=JSON.stringify(obj,null,2);
+}
+
+// ---- apply preset ----
+function applyPreset(p){
+  SCORES.forEach(s=>{const el=document.querySelector(`[data-th="${s.key}"]`); el.value=p.th[s.key];});
+  document.querySelectorAll('[data-en]').forEach(c=>c.checked=!!p.on[c.dataset.en]);
+  document.getElementById('enMobile').checked=!!p.on.mobile;
+  document.getElementById('enCombo').checked=!!p.on.combo;
+  document.querySelectorAll('[data-combo]').forEach(c=>c.checked=!!p.combo[c.dataset.combo]);
+  document.querySelectorAll('[data-code]').forEach(c=>c.checked=p.codes.includes(c.dataset.code));
+  document.querySelectorAll('#routeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.route===p.route));
+  customRules=[]; renderCustomRules();
+  render();
+}
+
+// ---- events ----
+document.addEventListener('input',e=>{ if(e.target.matches('input') && !e.target.closest('#customRules')) render(); });
+document.addEventListener('change',e=>{ if(e.target.matches('input') && !e.target.closest('#customRules')) render(); });
+document.querySelectorAll('#routeSeg button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#routeSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); render();
+}));
+document.getElementById('btnRec').addEventListener('click',()=>applyPreset(RECOMMENDED));
+document.getElementById('btnReset').addEventListener('click',()=>applyPreset(CURRENT));
+
+// ---- custom rule builder events ----
+document.getElementById('btnAddRule').addEventListener('click',()=>{customRules.push(newRule()); renderCustomRules(); render();});
+const crBox=document.getElementById('customRules');
+crBox.addEventListener('change',e=>{
+  const selC=e.target.closest('[data-addrule]');
+  if(selC){const rule=customRules.find(x=>x.id===selC.dataset.addrule); const code=selC.value;
+    if(rule && code && !rule.codes.includes(code)) rule.codes.push(code);
+    renderCustomRules(); render(); return;}
+  const selS=e.target.closest('[data-addscore]');
+  if(selS){const rule=customRules.find(x=>x.id===selS.dataset.addscore); const key=selS.value;
+    if(rule && key){const op=SCORE_META[key].def; rule.scores.push({key,op,value:defaultScoreVal(key,op)});}
+    renderCustomRules(); render(); return;}
+});
+crBox.addEventListener('input',e=>{
+  const v=e.target.closest('[data-scoreval]'); if(!v) return;
+  const p=v.dataset.scoreval.split(':'); const rule=customRules.find(x=>x.id===p[0]); const idx=+p[1];
+  if(rule && rule.scores[idx]){let n=parseFloat(v.value); rule.scores[idx].value=isNaN(n)?0:n;}
+  render();
+});
+crBox.addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');
+  if(rm){const rule=customRules.find(x=>x.id===rm.dataset.rule); if(rule) rule.codes=rule.codes.filter(c=>c!==rm.dataset.rm); renderCustomRules(); render(); return;}
+  const rms=e.target.closest('[data-rmscore]');
+  if(rms){const p=rms.dataset.rmscore.split(':'); const rule=customRules.find(x=>x.id===p[0]); if(rule) rule.scores.splice(+p[1],1); renderCustomRules(); render(); return;}
+  const so=e.target.closest('[data-scoreop]');
+  if(so){const p=so.dataset.scoreop.split(':'); const rule=customRules.find(x=>x.id===p[0]); const sc=rule&&rule.scores[+p[1]]; if(sc) sc.op = sc.op==='gte'?'lte':'gte'; renderCustomRules(); render(); return;}
+  const del=e.target.closest('[data-delrule]');
+  if(del){customRules=customRules.filter(x=>x.id!==del.dataset.delrule); renderCustomRules(); render(); return;}
+  const act=e.target.closest('[data-act]');
+  if(act){const rule=customRules.find(x=>x.id===act.dataset.rule); if(rule) rule.action=act.dataset.act; renderCustomRules(); render(); return;}
+});
+document.getElementById('btnCopy').addEventListener('click',()=>{
+  navigator.clipboard.writeText(document.getElementById('config').textContent).then(()=>{
+    const l=document.getElementById('copyLbl'); l.textContent='Copied!';
+    setTimeout(()=>l.textContent='Copy',1500);
+  });
+});
+
+// init at CURRENT logic (0 caught)
+applyPreset(CURRENT);
+</script>
+</body>
+</html>
