@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Field Coverage Results Finder</title>
+<style>
+  :root{
+    --bg: #F6F7F5;
+    --surface: #FFFFFF;
+    --surface-2: #F4F3EC;
+    --text: #111827;
+    --muted: #6B7280;
+    --muted-2: #8B919A;
+    --border: rgba(17, 24, 39, 0.10);
+    --shadow: 0 1px 0 rgba(17, 24, 39, 0.04);
+    --shadow-card: 0 16px 42px rgba(17, 24, 39, 0.07);
+    --radius: 16px;
+    --radius-md: 12px;
+    --radius-lg: 14px;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --blue-soft: #378ADD;
+
+    --pink: #993556;
+    --pink-bg: #FBEAF0;
+    --pink-soft: #D4537E;
+
+    --amber: #854F0B;
+    --amber-bg: #FAEEDA;
+    --amber-soft: #BA7517;
+
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --green-soft: #639922;
+
+    --teal: #0F766E;
+    --teal-bg: #E6F4F1;
+
+    --purple: #6D28D9;
+    --purple-bg: #F0EAFE;
+
+    --gray: #5B6472;
+    --gray-bg: #ECEFF1;
+
+    --color-text-primary: var(--text);
+    --color-text-secondary: var(--muted);
+    --color-text-tertiary: var(--muted-2);
+    --color-background-secondary: var(--surface-2);
+    --color-border-secondary: var(--border);
+    --border-radius-md: var(--radius-md);
+    --border-radius-lg: var(--radius-lg);
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ min-height: 100%; }
+  body{
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .sr-only{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+
+  .wrap{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 26px 24px 28px;
+  }
+
+  .hero{
+    background: var(--surface);
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    border-radius: 22px;
+    box-shadow: var(--shadow-card);
+    padding: 22px 24px 20px;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow{
+    margin: 0 0 8px;
+    color: var(--muted-2);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  h1{
+    margin: 0;
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    color: var(--text);
+  }
+
+  .hero-copy{
+    margin: 12px 0 0;
+    color: var(--muted);
+    max-width: 760px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .finder{
+    background: var(--surface);
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+
+  .control-grid{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .control-label{
+    font-size: 12px;
+    color: var(--muted-2);
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin: 0 0 9px;
+  }
+
+
+  .filter-row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .t-btn{
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(17, 24, 39, 0.18);
+    background: transparent;
+    color: rgba(17, 24, 39, 0.85);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
+  }
+
+  .t-btn:hover{
+    border-color: rgba(17, 24, 39, 0.26);
+    background: rgba(246,247,245,0.80);
+  }
+
+  .t-btn:active{ transform: translateY(1px); }
+  .t-btn.active{ background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 650; }
+  .t-btn.utility{ padding-inline: 12px; background: var(--surface-2); }
+  .t-btn.utility.active{ background: var(--gray); border-color: var(--gray); color: #fff; }
+  .product-row .t-btn{ background: var(--surface-2); }
+  .product-row .t-btn.active{ background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 650; }
+
+  .btn-count{
+    opacity: 0.72;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+
+  .results-shell{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .results-topbar{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.72);
+  }
+
+  .results-title{
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .results-meta{
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .copy-btn{
+    border-radius: 10px;
+    border: 1px solid rgba(17, 24, 39, 0.16);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    padding: 9px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .copy-btn:hover{ background: #fff; }
+
+  .results-list{
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .result-card{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    background: #fff;
+    border-radius: var(--radius-lg);
+    padding: 13px 14px;
+  }
+
+  .field-name{
+    font-size: 15px;
+    font-weight: 740;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .field-sub{
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--muted-2);
+    line-height: 1.4;
+  }
+
+  .status-pill{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 7px 10px;
+    min-height: 30px;
+    max-width: 360px;
+    font-size: 12px;
+    font-weight: 740;
+    line-height: 1.25;
+    text-align: center;
+    border: 1px solid transparent;
+    white-space: normal;
+  }
+
+  .cat-required .status-pill{ color: var(--blue); background: var(--blue-bg); border-color: rgba(24,95,165,0.18); }
+  .cat-recommended .status-pill{ color: var(--green); background: var(--green-bg); border-color: rgba(59,109,17,0.16); }
+  .cat-conditional .status-pill{ color: var(--amber); background: var(--amber-bg); border-color: rgba(133,79,11,0.18); }
+  .cat-optional .status-pill{ color: var(--pink); background: var(--pink-bg); border-color: rgba(153,53,86,0.16); }
+  .cat-supported .status-pill{ color: var(--teal); background: var(--teal-bg); border-color: rgba(15,118,110,0.16); }
+  .cat-not-used .status-pill{ color: var(--gray); background: var(--gray-bg); border-color: rgba(91,100,114,0.16); }
+  .cat-other .status-pill{ color: var(--purple); background: var(--purple-bg); border-color: rgba(109,40,217,0.14); }
+
+  .empty-state{
+    padding: 34px 18px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 860px){
+    .control-grid{ grid-template-columns: 1fr; }
+    .results-topbar{ align-items: flex-start; flex-direction: column; }
+    .results-meta{ text-align: left; }
+    .copy-btn{ width: 100%; }
+  }
+
+  @media (max-width: 560px){
+    .wrap{ padding: 22px 16px 22px; }
+    .hero{ padding: 19px 18px 18px; }
+    .finder{ padding: 15px; }
+    .result-card{ grid-template-columns: 1fr; align-items: start; }
+    .status-pill{ justify-self: start; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <h2 class="sr-only">Interactive field coverage finder for selecting a product and one or more coverage filters, returning matching fields.</h2>
+  <div class="wrap">
+    <header class="hero">
+      <p class="eyebrow">Field Coverage Matrix</p>
+      <h1>Product field coverage finder</h1>
+      <p class="hero-copy">Select one product, then choose one or more coverage filters. The list updates to show only the matching fields from the matrix.</p>
+    </header>
+
+    <section class="finder" aria-label="Coverage finder controls">
+      <div class="control-grid">
+        <div>
+          <p class="control-label">Product</p>
+          <div class="filter-row product-row" id="productButtons" role="radiogroup" aria-label="Select one product"></div>
+        </div>
+        <div>
+          <p class="control-label">Coverage filters</p>
+          <div class="filter-row" id="filterButtons" aria-label="Select one or more coverage filters"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results-shell" aria-label="Matching field results">
+      <div class="results-topbar">
+        <div>
+          <div class="results-title" id="resultsTitle">Results</div>
+          <div class="results-meta" id="resultsMeta">—</div>
+        </div>
+        <button class="copy-btn" id="copyBtn" type="button">Copy field list</button>
+      </div>
+      <div class="results-list" id="resultsList"></div>
+      <div class="empty-state" id="emptyState" hidden>Choose at least one coverage filter to see matching fields.</div>
+    </section>
+  </div>
+
+<script>
+const PRODUCTS = [
+  "Address Risk",
+  "Email Risk",
+  "Phone Risk",
+  "Sigma Identity Fraud",
+  "Sigma Synthetic Fraud",
+  "Digital Intelligence",
+  "Predictive DocV",
+  "Graph Intelligence Standard",
+  "Graph Intelligence Plus"
+];
+const DATA = [
+  {
+    "field": "id",
+    "Address Risk": "Common",
+    "Email Risk": "Common",
+    "Phone Risk": "Common",
+    "Sigma Identity Fraud": "Common",
+    "Sigma Synthetic Fraud": "Common",
+    "Digital Intelligence": "N/A",
+    "Predictive DocV": "Common",
+    "Graph Intelligence Standard": "Via add-on evaluation",
+    "Graph Intelligence Plus": "Via add-on evaluation"
+  },
+  {
+    "field": "timestamp",
+    "Address Risk": "Common",
+    "Email Risk": "Common",
+    "Phone Risk": "Common",
+    "Sigma Identity Fraud": "Common",
+    "Sigma Synthetic Fraud": "Common",
+    "Digital Intelligence": "N/A",
+    "Predictive DocV": "Common",
+    "Graph Intelligence Standard": "Via add-on evaluation",
+    "Graph Intelligence Plus": "Via add-on evaluation"
+  },
+  {
+    "field": "workflow",
+    "Address Risk": "Common",
+    "Email Risk": "Common",
+    "Phone Risk": "Common",
+    "Sigma Identity Fraud": "Common",
+    "Sigma Synthetic Fraud": "Common",
+    "Digital Intelligence": "N/A",
+    "Predictive DocV": "Common",
+    "Graph Intelligence Standard": "Via add-on evaluation",
+    "Graph Intelligence Plus": "Via add-on evaluation"
+  },
+  {
+    "field": "given_name",
+    "Address Risk": "Required",
+    "Email Risk": "Recommended",
+    "Phone Risk": "Recommended",
+    "Sigma Identity Fraud": "Required",
+    "Sigma Synthetic Fraud": "Required",
+    "Digital Intelligence": "Optional entity context",
+    "Predictive DocV": "Workflow-dependent PII / request fields",
+    "Graph Intelligence Standard": "Conditional",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "family_name",
+    "Address Risk": "Required",
+    "Email Risk": "Recommended",
+    "Phone Risk": "Recommended",
+    "Sigma Identity Fraud": "Required",
+    "Sigma Synthetic Fraud": "Required",
+    "Digital Intelligence": "Optional entity context",
+    "Predictive DocV": "Workflow-dependent PII / request fields",
+    "Graph Intelligence Standard": "Conditional",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "date_of_birth",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Required",
+    "Digital Intelligence": "Optional entity context",
+    "Predictive DocV": "Workflow-dependent PII / request fields",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "national_id",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Recommended",
+    "Digital Intelligence": "Optional entity context",
+    "Predictive DocV": "Not used",
+    "Graph Intelligence Standard": "Implicit national_id prefill exception only",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "email",
+    "Address Risk": "Not used",
+    "Email Risk": "Required",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Conditional",
+    "Sigma Synthetic Fraud": "Conditional",
+    "Digital Intelligence": "Optional entity profile",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Supported",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "phone_number",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Required",
+    "Sigma Identity Fraud": "Conditional",
+    "Sigma Synthetic Fraud": "Conditional",
+    "Digital Intelligence": "Optional entity profile",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Supported",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "address.line_1",
+    "Address Risk": "Required",
+    "Email Risk": "Recommended",
+    "Phone Risk": "Recommended",
+    "Sigma Identity Fraud": "Conditional",
+    "Sigma Synthetic Fraud": "Conditional",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "address.line_2",
+    "Address Risk": "Optional",
+    "Email Risk": "Optional",
+    "Phone Risk": "Optional",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Recommended",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported via individual.address.*"
+  },
+  {
+    "field": "address.locality",
+    "Address Risk": "Optional",
+    "Email Risk": "Optional",
+    "Phone Risk": "Optional",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Recommended",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported via individual.address.*"
+  },
+  {
+    "field": "address.major_admin_division",
+    "Address Risk": "Optional",
+    "Email Risk": "Optional",
+    "Phone Risk": "Optional",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Recommended",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported via individual.address.*"
+  },
+  {
+    "field": "address.postal_code",
+    "Address Risk": "Optional",
+    "Email Risk": "Optional",
+    "Phone Risk": "Optional",
+    "Sigma Identity Fraud": "Conditional",
+    "Sigma Synthetic Fraud": "Conditional",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported via individual.address.*"
+  },
+  {
+    "field": "address.country",
+    "Address Risk": "Required",
+    "Email Risk": "Optional",
+    "Phone Risk": "Required",
+    "Sigma Identity Fraud": "Required",
+    "Sigma Synthetic Fraud": "Required",
+    "Digital Intelligence": "Not applicable",
+    "Predictive DocV": "Optional / workflow-dependent",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Not used"
+  },
+  {
+    "field": "data.ip_address",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Recommended",
+    "Digital Intelligence": "Captured by SDK/network telemetry",
+    "Predictive DocV": "Not used in base example",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Supported"
+  },
+  {
+    "field": "di_session_token",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Recommended",
+    "Sigma Synthetic Fraud": "Not used",
+    "Digital Intelligence": "Core session token / SDK telemetry context",
+    "Predictive DocV": "Not used",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Not used"
+  },
+  {
+    "field": "sdk / session telemetry",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Optional via DI token",
+    "Sigma Synthetic Fraud": "Not used",
+    "Digital Intelligence": "Required",
+    "Predictive DocV": "Required to complete capture via SDK or Hosted flow",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Not used"
+  },
+  {
+    "field": "docv.config",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Not used",
+    "Sigma Synthetic Fraud": "Not used",
+    "Digital Intelligence": "Not used",
+    "Predictive DocV": "Required",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Not used"
+  },
+  {
+    "field": "additional_context.previous_reference_id",
+    "Address Risk": "Not used",
+    "Email Risk": "Not used",
+    "Phone Risk": "Not used",
+    "Sigma Identity Fraud": "Not used",
+    "Sigma Synthetic Fraud": "Not used",
+    "Digital Intelligence": "Not used",
+    "Predictive DocV": "Conditional (Selfie Reverification)",
+    "Graph Intelligence Standard": "Not used",
+    "Graph Intelligence Plus": "Not used"
+  }
+];
+const META = {
+  "sourceSheet": "Field Coverage Matrix",
+  "sourceRange": "A1:J21",
+  "fieldColumn": "Field / Signal",
+  "fieldCount": 20,
+  "productCount": 9
+};
+
+const CATEGORY_ORDER = [
+  'Required',
+  'Recommended',
+  'Conditional',
+  'Optional',
+  'Supported / Common',
+  'Not used / N/A',
+  'Other / Special'
+];
+
+const CATEGORY_META = {
+  'Required': { key: 'required', label: 'Required' },
+  'Recommended': { key: 'recommended', label: 'Recommended' },
+  'Conditional': { key: 'conditional', label: 'Conditional' },
+  'Optional': { key: 'optional', label: 'Optional' },
+  'Supported / Common': { key: 'supported', label: 'Supported / Common' },
+  'Not used / N/A': { key: 'not-used', label: 'Not used / N/A' },
+  'Other / Special': { key: 'other', label: 'Other / Special' }
+};
+
+const state = {
+  product: PRODUCTS[0],
+  selectedCategories: new Set(['Required', 'Recommended', 'Conditional'])
+};
+
+function normalizeStatus(value){
+  const raw = String(value || '').trim();
+  const lower = raw.toLowerCase();
+
+  if (!raw) return 'Other / Special';
+  if (lower === 'required' || lower.startsWith('required ')) return 'Required';
+  if (lower === 'recommended' || lower.startsWith('recommended ')) return 'Recommended';
+  if (lower === 'conditional' || lower.startsWith('conditional') || lower.includes('workflow-dependent')) return 'Conditional';
+  if (lower === 'optional' || lower.startsWith('optional')) return 'Optional';
+  if (lower === 'not used' || lower === 'n/a' || lower === 'not applicable' || lower.startsWith('not used')) return 'Not used / N/A';
+  if (lower === 'common' || lower === 'supported' || lower.startsWith('supported') || lower.includes('captured by') || lower.includes('core session token')) return 'Supported / Common';
+  return 'Other / Special';
+}
+
+function classForCategory(category){
+  return 'cat-' + CATEGORY_META[category].key;
+}
+
+function fmt(n){
+  return Number(n).toLocaleString();
+}
+
+function getProductCounts(product){
+  const counts = Object.fromEntries(CATEGORY_ORDER.map(category => [category, 0]));
+  DATA.forEach(row => {
+    const category = normalizeStatus(row[product]);
+    counts[category] += 1;
+  });
+  return counts;
+}
+
+function getMatches(){
+  if (state.selectedCategories.size === 0) return [];
+  return DATA
+    .map((row, index) => {
+      const value = row[state.product] || '';
+      const category = normalizeStatus(value);
+      return { field: row.field, value, category, index };
+    })
+    .filter(item => state.selectedCategories.has(item.category));
+}
+
+function toggleCategory(category){
+  if (state.selectedCategories.has(category)) {
+    state.selectedCategories.delete(category);
+  } else {
+    state.selectedCategories.add(category);
+  }
+  render();
+}
+
+function selectAllCategories(){
+  state.selectedCategories = new Set(CATEGORY_ORDER);
+  render();
+}
+
+function clearCategories(){
+  state.selectedCategories = new Set();
+  render();
+}
+
+function selectProduct(product){
+  state.product = product;
+  render();
+}
+
+function renderProductButtons(){
+  const container = document.getElementById('productButtons');
+  container.innerHTML = '';
+  PRODUCTS.forEach(product => {
+    const active = product === state.product;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 't-btn' + (active ? ' active' : '');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    btn.textContent = product;
+    btn.addEventListener('click', () => selectProduct(product));
+    container.appendChild(btn);
+  });
+}
+
+function renderFilterButtons(){
+  const container = document.getElementById('filterButtons');
+  const counts = getProductCounts(state.product);
+  container.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = 't-btn utility' + (state.selectedCategories.size === CATEGORY_ORDER.length ? ' active' : '');
+  allBtn.textContent = 'Select all';
+  allBtn.addEventListener('click', selectAllCategories);
+  container.appendChild(allBtn);
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 't-btn utility' + (state.selectedCategories.size === 0 ? ' active' : '');
+  clearBtn.textContent = 'Clear';
+  clearBtn.addEventListener('click', clearCategories);
+  container.appendChild(clearBtn);
+
+  CATEGORY_ORDER.forEach(category => {
+    const btn = document.createElement('button');
+    const active = state.selectedCategories.has(category);
+    btn.type = 'button';
+    btn.className = 't-btn' + (active ? ' active' : '');
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+    const label = document.createElement('span');
+    label.textContent = CATEGORY_META[category].label;
+    const count = document.createElement('span');
+    count.className = 'btn-count';
+    count.textContent = `(${counts[category]})`;
+
+    btn.appendChild(label);
+    btn.appendChild(count);
+    btn.addEventListener('click', () => toggleCategory(category));
+    container.appendChild(btn);
+  });
+}
+
+function renderResults(matches){
+  const list = document.getElementById('resultsList');
+  const empty = document.getElementById('emptyState');
+  const copyBtn = document.getElementById('copyBtn');
+  list.innerHTML = '';
+
+  const hasFilters = state.selectedCategories.size > 0;
+  empty.hidden = hasFilters && matches.length > 0;
+  list.hidden = !hasFilters || matches.length === 0;
+  copyBtn.disabled = matches.length === 0;
+  copyBtn.style.opacity = matches.length === 0 ? '0.55' : '1';
+
+  if (!hasFilters) {
+    empty.textContent = 'Choose at least one coverage filter to see matching fields.';
+  } else if (matches.length === 0) {
+    empty.textContent = 'No fields match this product and coverage-filter combination.';
+  }
+
+  document.getElementById('resultsTitle').textContent = 'Results';
+  document.getElementById('resultsMeta').textContent = `${fmt(matches.length)} of ${fmt(META.fieldCount)} fields shown`;
+
+  matches.forEach(item => {
+    const card = document.createElement('article');
+    card.className = `result-card ${classForCategory(item.category)}`;
+
+    const text = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'field-name';
+    name.textContent = item.field;
+
+    const sub = document.createElement('div');
+    sub.className = 'field-sub';
+    sub.textContent = `Category: ${item.category} · Source row: ${item.index + 2}`;
+
+    text.appendChild(name);
+    text.appendChild(sub);
+
+    const pill = document.createElement('span');
+    pill.className = 'status-pill';
+    pill.textContent = item.value || 'Blank';
+
+    card.appendChild(text);
+    card.appendChild(pill);
+    list.appendChild(card);
+  });
+}
+
+async function copyFieldList(){
+  const matches = getMatches();
+  const text = matches.map(item => item.field).join('\n');
+  if (!text) return;
+
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('copyBtn');
+    const old = btn.textContent;
+    btn.textContent = 'Copied';
+    window.setTimeout(() => { btn.textContent = old; }, 1000);
+  } catch (err) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+  }
+}
+
+function render(){
+  const matches = getMatches();
+  renderProductButtons();
+  renderFilterButtons();
+  renderResults(matches);
+}
+
+
+document.getElementById('copyBtn').addEventListener('click', copyFieldList);
+
+render();
+</script>
+</body>
+</html>
